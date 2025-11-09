@@ -2,28 +2,35 @@
 
 ## Design Approach
 
-**Selected Approach:** Modern, minimalist design inspired by Robinhood
+**Selected Approach:** Robinhood Dark Theme (2024-2025 Visual Identity)
 
-**Justification:** Robinhood represents the modern standard for financial applications with its clean, approachable design that makes complex financial data accessible. Their signature green color conveys growth and prosperity - perfect for a stock analysis tool.
+**Justification:** Robinhood's 2024 rebrand by PORTO ROCHA introduced a sophisticated, mature dark-first aesthetic with "Robin Neon" yellow-green as the signature accent. This represents the modern standard for financial applications - focused, minimal, and built for clarity without visual clutter.
 
 **Key Principles:**
-- **Clean and minimal** - Generous white space, uncluttered layouts
-- **Bold typography** - Large, confident headings that command attention
-- **Vibrant accent color** - Robinhood's signature green for CTAs and positive indicators
-- **Modern aesthetics** - Smooth rounded corners, subtle shadows, contemporary feel
-- **High contrast** - Clear visual hierarchy with bold colors and strong typography
+- **Dark-first design** - Pure black (#000000) backgrounds for sophistication and focus
+- **"Less is More"** - Maximum 3-4 colors per screen, avoiding visual noise
+- **Robin Neon accent** - Electric yellow-green (#D5FD51) for strategic pops and CTAs
+- **Modern minimalism** - Smooth rounded corners, subtle shadows, clean interfaces
+- **High contrast** - White text on black backgrounds for maximum clarity
 
 ## Color Philosophy
 
-**Primary Brand Color:** Robinhood Green (#00C805)
-- Used for primary buttons, positive indicators (bullish), and key interactive elements
-- Conveys growth, success, and forward momentum
-- High contrast against both light and dark backgrounds
+**Primary Accent:** Robin Neon (#D5FD51)
+- Robinhood's signature yellow-green accent (introduced Oct 2024)
+- Used sparingly for primary buttons, focus states, and key interactive elements
+- Replaces the previous mint green (#00C805)
+- Creates visual impact against black backgrounds
 
-**Supporting Colors:**
-- **Red**: For bearish indicators, destructive actions, warnings
-- **Neutral Grays**: For backgrounds, borders, muted content
-- **Black/White**: High contrast text for maximum readability
+**Data Visualization:**
+- **Positive/Gains:** Green (#5AC53A) for bullish indicators and upward trends
+- **Negative/Losses:** Red-Orange (#EB5D2A) - intentionally not pure red to reduce alarm
+- **Gold:** (#F6C86A) for premium features
+
+**Core Palette:**
+- **Black:** (#000000) - Primary background for dark theme
+- **White:** (#FFFFFF) - Primary text and UI elements
+- **Dark Gray:** (#1F2123) - Secondary backgrounds, cards, elevated surfaces
+- **Mid Grays:** For subtle borders, dividers, and muted UI elements
 
 ## Typography
 
@@ -66,30 +73,33 @@
 
 ### Buttons
 
-**Primary (Green):**
-- Background: Robinhood green
-- Text: White
+**Primary (Robin Neon):**
+- Background: Robin Neon (#D5FD51)
+- Text: Black (for contrast against bright yellow-green)
 - Size: Generous padding (px-6 py-3 or larger)
 - Font: font-semibold
 - Rounded: rounded-lg
 - States: Subtle hover darkening
+- Use sparingly for maximum impact
 
 **Secondary:**
-- Background: Muted gray
-- Text: Dark gray
+- Background: Dark gray (#1F2123)
+- Text: White
 - Same sizing as primary
+- More frequent use than primary
 
 **Ghost/Outline:**
-- Border with transparent background
-- Hover: Subtle fill
+- Border with transparent background (white/gray border)
+- Hover: Subtle fill with dark gray
+- Text: White
 
 ### Cards
 
-**Modern Card Style:**
-- Background: Slightly elevated from page background
-- Border: Very subtle (1px, low opacity)
+**Dark Theme Card Style:**
+- Background: Dark gray (#1F2123) - elevated from black background
+- Border: Very subtle (rgba(255, 255, 255, 0.1))
 - Rounded: rounded-xl for larger cards, rounded-lg for smaller
-- Shadow: Minimal to none (Robinhood avoids heavy shadows)
+- Shadow: Minimal (Robinhood favors clean separation over heavy shadows)
 - Padding: Generous (p-6 or p-8)
 
 ### Forms & Inputs
@@ -109,18 +119,18 @@
 ### Badges & Pills
 
 **Bullish Badge:**
-- Background: Green (matching primary)
-- Text: White
+- Background: Green (#5AC53A)
+- Text: White or Black (depending on contrast)
 - Rounded: rounded-full
 - Size: px-3 py-1, text-sm font-medium
 
 **Bearish Badge:**
-- Background: Red
+- Background: Red-Orange (#EB5D2A)
 - Text: White
 - Same styling as bullish
 
 **Neutral Badge:**
-- Background: Gray
+- Background: Dark gray
 - Text: White
 - Same styling
 
@@ -128,35 +138,39 @@
 
 **Document-Style Layout:**
 - Max-width: max-w-4xl for optimal reading
-- Header in a subtle card at top
-- Section headings: Bold text, no boxes
-- Separators: Thin horizontal lines between sections
-- Clean, flowing typography
+- Background: Black with dark gray card sections
+- Section headings: Bold white text, no boxes
+- Separators: Subtle white/gray horizontal lines between sections
+- Clean, flowing typography optimized for dark backgrounds
 
 **Ticker Header:**
-- Large, bold ticker symbol (text-2xl font-bold)
-- Inline badge showing bias
-- Timeframe info below in muted text
+- Large, bold ticker symbol in white (text-2xl font-bold)
+- Inline badge showing bias with appropriate color
+- Timeframe info below in muted gray text
+- Dark gray card background for elevation
 
 **Section Structure:**
-- Bold headings without card backgrounds
-- Content flows naturally with proper spacing
+- Bold white headings without card backgrounds
+- White text with good contrast
 - Bullet points and paragraphs rendered with Markdown support
-- Horizontal separators for visual breaks
+- Subtle horizontal separators for visual breaks
 
-## Dark Mode
+## Dark Theme (Primary)
 
 **Philosophy:**
-- True dark mode with near-black backgrounds
-- Maintain green as primary color (slightly brightened for dark backgrounds)
-- High contrast white text
-- Subtle gray borders and backgrounds
+- Pure black (#000000) background as foundation
+- Dark gray (#1F2123) for elevated surfaces and cards
+- Robin Neon (#D5FD51) used strategically for accents
+- Maximum contrast with white text
+- Sophisticated, focused, mature aesthetic
 
-**Key Differences:**
-- Background: Very dark gray/black
-- Cards: Slightly lighter than background
-- Text: White/off-white
-- Borders: Subtle white/gray
+**Implementation:**
+- Background: Pure black (#000000)
+- Cards/Elevated: Dark gray (#1F2123)
+- Text Primary: White (#FFFFFF)
+- Text Secondary: rgba(255, 255, 255, 0.6)
+- Borders: rgba(255, 255, 255, 0.1)
+- Accent: Robin Neon (#D5FD51)
 
 ## Mobile Responsiveness
 
