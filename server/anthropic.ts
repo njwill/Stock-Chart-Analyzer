@@ -197,11 +197,20 @@ function extractTicker(analysisText: string): string | undefined {
 export async function analyzeStockChart(params: ChartAnalysisParams): Promise<AnalysisResult> {
   const { chartImageBase64, chartMimeType, timeframe } = params;
   
+  // Debug logging
+  console.log('[DEBUG] Chart image details:', {
+    mimeType: chartMimeType,
+    base64Length: chartImageBase64?.length || 0,
+    firstChars: chartImageBase64?.substring(0, 50) || 'empty',
+  });
+  
   // Load the analysis prompt and chart patterns reference image
   const [analysisPrompt, chartPatternsBase64] = await Promise.all([
     loadAnalysisPrompt(),
     loadChartPatternsImage(),
   ]);
+  
+  console.log('[DEBUG] Patterns diagram base64 length:', chartPatternsBase64?.length || 0);
   
   // Construct the user message with timeframe context
   const timeframeText = timeframe === 'custom' 
