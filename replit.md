@@ -23,9 +23,9 @@ Preferred communication style: Simple, everyday language.
 - Tailwind CSS for styling with custom design tokens
 
 **Design System:**
-- Based on Robinhood's 2024-2025 visual identity (PORTO ROCHA rebrand)
-- Dark-first design with pure black (#000000) backgrounds and dark gray (#1F2123) elevated surfaces
-- "Robin Neon" yellow-green (#D5FD51) as signature accent for strategic CTAs and focus states
+- Dark-first design inspired by Robinhood's aesthetic
+- Pure black (#000000) backgrounds with dark gray (#1F2123) elevated surfaces
+- Classic green (#00C805) as signature accent for primary actions and CTAs
 - Typography: Inter for UI text, JetBrains Mono for numerical data
 - Data visualization: Green (#5AC53A) for gains, Red-Orange (#EB5D2A) for losses
 - "Less is More" philosophy: Maximum 3-4 colors per screen, sophisticated and focused

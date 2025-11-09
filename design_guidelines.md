@@ -4,22 +4,22 @@
 
 **Selected Approach:** Robinhood Dark Theme (2024-2025 Visual Identity)
 
-**Justification:** Robinhood's 2024 rebrand by PORTO ROCHA introduced a sophisticated, mature dark-first aesthetic with "Robin Neon" yellow-green as the signature accent. This represents the modern standard for financial applications - focused, minimal, and built for clarity without visual clutter.
+**Justification:** Inspired by Robinhood's dark-first aesthetic with classic vibrant green as the signature accent. This represents the modern standard for financial applications - focused, minimal, and built for clarity without visual clutter. The bold green creates strong visual hierarchy and immediate association with financial growth.
 
 **Key Principles:**
 - **Dark-first design** - Pure black (#000000) backgrounds for sophistication and focus
 - **"Less is More"** - Maximum 3-4 colors per screen, avoiding visual noise
-- **Robin Neon accent** - Electric yellow-green (#D5FD51) for strategic pops and CTAs
+- **Bold green accent** - Classic green (#00C805) for strategic CTAs and primary actions
 - **Modern minimalism** - Smooth rounded corners, subtle shadows, clean interfaces
 - **High contrast** - White text on black backgrounds for maximum clarity
 
 ## Color Philosophy
 
-**Primary Accent:** Robin Neon (#D5FD51)
-- Robinhood's signature yellow-green accent (introduced Oct 2024)
-- Used sparingly for primary buttons, focus states, and key interactive elements
-- Replaces the previous mint green (#00C805)
-- Creates visual impact against black backgrounds
+**Primary Accent:** Classic Green (#00C805)
+- Vibrant, confident green for primary buttons, focus states, and key interactive elements
+- High visibility and strong association with financial growth and success
+- Works beautifully against both light and dark backgrounds
+- Creates clear visual hierarchy and calls-to-action
 
 **Data Visualization:**
 - **Positive/Gains:** Green (#5AC53A) for bullish indicators and upward trends
@@ -73,14 +73,14 @@
 
 ### Buttons
 
-**Primary (Robin Neon):**
-- Background: Robin Neon (#D5FD51)
-- Text: Black (for contrast against bright yellow-green)
+**Primary (Classic Green):**
+- Background: Classic Green (#00C805)
+- Text: White (for contrast against vibrant green)
 - Size: Generous padding (px-6 py-3 or larger)
 - Font: font-semibold
 - Rounded: rounded-lg
 - States: Subtle hover darkening
-- Use sparingly for maximum impact
+- Use for main calls-to-action
 
 **Secondary:**
 - Background: Dark gray (#1F2123)
