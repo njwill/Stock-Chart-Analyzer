@@ -79,10 +79,12 @@ Preferred communication style: Simple, everyday language.
     - "4. SCENARIOS" (with probabilities adding to ~100%)
   - Includes explicit instruction: "Do NOT create separate headings for each indicator"
   - Format: "Scenario N: [Direction] [Description] (XX% probability)"
-- **Chart Patterns Diagram (Nov 2025):** Loaded from filesystem in development
-  - Located at `attached_assets/Chart Patterns Diagram_1762709907421.png`
-  - For production deployment, base64 string should be inlined in `loadChartPatternsImage()` function
-  - 960KB PNG reference image for pattern recognition
+- **Chart Patterns Diagram (Nov 2025):** Lazy-loaded with in-memory caching
+  - Loaded from `attached_assets/Chart Patterns Diagram_1762709907421.png` on first analysis request
+  - Cached in memory (`cachedPatternsBase64`) for all subsequent requests
+  - 704KB PNG reference image (960KB base64) for pattern recognition
+  - **Performance:** First request loads from disk (~17s), subsequent requests use cache (no disk I/O)
+  - **Production note:** Works in development; for production deployment, inline base64 or use Object Storage
 - Vision API for chart image analysis with multi-format support (PNG, JPEG, WebP, GIF)
   - Dynamic MIME type detection instead of hardcoded format
   - **Image Order:** Chart image sent FIRST, then patterns diagram (matches message context)
