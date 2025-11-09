@@ -148,15 +148,17 @@ export default function Home() {
       setAnalysisStatus('Analyzing chart with Claude Sonnet 4.5...');
       setAnalysisProgress(50);
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Analysis failed');
+        // Show the actual error message from the API
+        const errorMsg = data.message || data.error || 'Analysis failed';
+        throw new Error(errorMsg);
       }
 
       // Progress: Parsing results
       setAnalysisStatus('Processing analysis results...');
       setAnalysisProgress(90);
-
-      const data = await response.json();
       
       setAnalysisProgress(100);
       setAnalysisStatus('Complete');
@@ -167,12 +169,14 @@ export default function Home() {
         description: "Your chart has been analyzed successfully",
       });
     } catch (err) {
-      setError('Failed to analyze chart. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to analyze chart. Please try again.';
+      setError(errorMessage);
       toast({
         title: "Analysis failed",
-        description: "There was an error analyzing your chart",
+        description: errorMessage,
         variant: "destructive",
       });
+      console.error('Analysis error:', err);
     } finally {
       setTimeout(() => {
         setIsAnalyzing(false);
