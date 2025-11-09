@@ -190,19 +190,30 @@ export default function Home() {
             <BarChart3 className="w-6 h-6 text-primary" />
             <h1 className="text-xl font-semibold" data-testid="text-app-title">Stock Chart Analyzer</h1>
           </div>
-          {analysisResult && (
+          <div className="flex items-center gap-3">
             <Button 
-              variant="outline" 
-              onClick={() => {
-                setAnalysisResult(null);
-                setUploadedImage(null);
-                setImagePreview(null);
-              }}
-              data-testid="button-new-analysis"
+              variant="ghost"
+              asChild
+              data-testid="link-main-site"
             >
-              New Analysis
+              <a href="https://www.options4l.com" target="_blank" rel="noopener noreferrer">
+                Main Site
+              </a>
             </Button>
-          )}
+            {analysisResult && (
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setAnalysisResult(null);
+                  setUploadedImage(null);
+                  setImagePreview(null);
+                }}
+                data-testid="button-new-analysis"
+              >
+                New Analysis
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -386,6 +397,17 @@ export default function Home() {
           </Card>
         )}
       </main>
+
+      {/* Footer Disclaimer */}
+      <footer className="border-t bg-card mt-12">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6">
+          <p className="text-xs text-muted-foreground text-center leading-relaxed" data-testid="text-disclaimer">
+            Options involve a high degree of risk and are not suitable for all investors. Options4L.com is not an investment advisor. 
+            The calculations, information, and opinions on this site are for educational purposes only and are not investment advice. 
+            Calculations are estimates and do not account for all market conditions and events.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
