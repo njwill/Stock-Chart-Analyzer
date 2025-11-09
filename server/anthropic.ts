@@ -46,7 +46,7 @@ async function loadAnalysisPrompt(): Promise<string> {
 
 // Load the Chart Patterns Diagram as base64
 async function loadChartPatternsImage(): Promise<string> {
-  const imagePath = path.join(__dirname, '..', 'attached_assets', 'Chart Patterns Diagram_1762689263004.png');
+  const imagePath = path.join(__dirname, '..', 'attached_assets', 'Chart Patterns Diagram_1762709907421.png');
   const imageBuffer = await fs.readFile(imagePath);
   return imageBuffer.toString('base64');
 }
