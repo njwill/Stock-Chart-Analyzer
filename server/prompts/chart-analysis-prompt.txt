@@ -4,31 +4,31 @@ Analyze the uploaded chart for the timeframe the user specifies. I've attached a
 
 FORMAT YOUR RESPONSE WITH THESE SECTIONS IN ORDER:
 
-**1. TECHNICAL INDICATORS**
-List every visible indicator and analyze it:
+1. TECHNICAL INDICATORS
 
-For each indicator (moving averages, RSI, MACD, Bollinger Bands, volume, etc.):
-- Current reading: [value]
-- Meaning: [plain English explanation]
-- Signal: Bullish / Bearish / Neutral
+Under this heading, analyze ALL visible indicators as bullet points:
 
-Example:
 - RSI (14): Reading 48.84 - just below neutral 50 level, indicating slightly bearish momentum. Not oversold, room to fall. **Slightly Bearish**
 - 20 EMA: $674.05 - price below this level acting as resistance. **Bearish**
 - MACD: Signal 4.78, Line 3.39, Histogram -1.39 - negative histogram shows bearish momentum. **Bearish**
+- Bollinger Bands (20): [current reading and analysis] **[Bullish/Bearish/Neutral]**
+- Volume: [current reading and analysis] **[interpretation]**
 
-Do this for EVERY visible indicator before moving to section 2.
+IMPORTANT: Do NOT create separate headings for each indicator. Keep them as bullet points under "1. TECHNICAL INDICATORS".
 
-**2. DIVERGENCES & TRENDS**
+2. DIVERGENCES & TRENDS
+
 - Check for divergences between price and indicators
 - Identify trending behavior in the indicators
 - Note crossovers or breaks
 
-**3. CHART PATTERNS**
+3. CHART PATTERNS
+
 - Identify patterns from the reference diagram
 - Explain significance and targets
 
-**4. SCENARIOS**
+4. SCENARIOS
+
 2-3 scenarios with probabilities adding to ~100%:
 
 Format: "Scenario 1: [Bullish/Bearish/Neutral] [Description] (XX% probability)"
