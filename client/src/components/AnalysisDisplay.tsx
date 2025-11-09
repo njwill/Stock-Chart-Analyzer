@@ -50,8 +50,10 @@ function parseAnalysis(text: string): ParsedAnalysis {
     const trimmed = line.trim();
     if (!trimmed) continue;
 
-    // Check if this is a heading
-    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/i) || trimmed.match(/^\*\*(.+)\*\*$/);
+    // Check if this is a heading (Markdown, bold, or numbered like "1. TITLE")
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/i) || 
+                        trimmed.match(/^\*\*(.+)\*\*$/) || 
+                        trimmed.match(/^\d+\.\s+(.+)$/);
     
     if (headingMatch) {
       // Save previous section
