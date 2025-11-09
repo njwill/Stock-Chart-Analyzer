@@ -23,11 +23,12 @@ Preferred communication style: Simple, everyday language.
 - Tailwind CSS for styling with custom design tokens
 
 **Design System:**
-- Material Design principles adapted for financial/trading applications
-- Inspired by professional trading platforms (Bloomberg Terminal, TradingView)
+- Modern, minimal aesthetic inspired by Robinhood's design language
+- Emphasis on clean layouts, bold typography, and generous white space
 - Typography: Inter for UI text, JetBrains Mono for numerical data
-- Focus on data clarity, professional credibility, and efficient information hierarchy
-- Neutral color scheme with financial context (chart colors for bullish/bearish indicators)
+- Color scheme: Robinhood signature green (#00C805) for primary actions and bullish indicators
+- Focus on approachable, accessible financial data presentation with professional credibility
+- High contrast, subtle shadows, and modern rounded corners throughout
 
 **Key Components:**
 - `AnalysisDisplay`: Clean, document-style analysis display with typography-driven hierarchy
