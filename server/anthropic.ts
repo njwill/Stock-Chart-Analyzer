@@ -58,7 +58,7 @@ function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | 
   // Find all scenario lines with format: "Scenario N: [Direction] [Description] (XX% probability)"
   // Matches patterns like "Scenario 1: Bullish Breakout (45% probability)"
   const scenarioRegex = /scenario\s+\d+:\s*(bullish|bearish|neutral)\s+[^(]+\((\d+)%\s*probability\)/gi;
-  const matches = [...analysisText.matchAll(scenarioRegex)];
+  const matches = Array.from(analysisText.matchAll(scenarioRegex));
   
   if (matches.length === 0) {
     // Fallback: look for explicit bias statements if no scenarios found
