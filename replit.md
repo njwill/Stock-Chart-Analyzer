@@ -69,15 +69,20 @@ Preferred communication style: Simple, everyday language.
 
 **AI Integration:**
 - Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
-- Loads custom analysis prompt from `server/prompts/chart-analysis-prompt.txt`
-  - **Prompt Structure (Nov 2025):** Explicit numbered sections to ensure consistent output:
+- **Prompt Loading (Nov 2025):** Inlined as constant in `server/anthropic.ts` for production compatibility
+  - Previously loaded from `server/prompts/chart-analysis-prompt.txt` file
+  - Now stored as `ANALYSIS_PROMPT` constant to work in published deployments
+  - **Prompt Structure:** Explicit numbered sections to ensure consistent output:
     - "1. TECHNICAL INDICATORS" (with indicators as bullet points, not separate headings)
     - "2. DIVERGENCES & TRENDS"
     - "3. CHART PATTERNS"
     - "4. SCENARIOS" (with probabilities adding to ~100%)
   - Includes explicit instruction: "Do NOT create separate headings for each indicator"
   - Format: "Scenario N: [Direction] [Description] (XX% probability)"
-- Includes Chart Patterns Diagram reference image for pattern recognition
+- **Chart Patterns Diagram (Nov 2025):** Loaded from filesystem in development
+  - Located at `attached_assets/Chart Patterns Diagram_1762709907421.png`
+  - For production deployment, base64 string should be inlined in `loadChartPatternsImage()` function
+  - 960KB PNG reference image for pattern recognition
 - Vision API for chart image analysis with multi-format support (PNG, JPEG, WebP, GIF)
   - Dynamic MIME type detection instead of hardcoded format
   - **Image Order:** Chart image sent FIRST, then patterns diagram (matches message context)

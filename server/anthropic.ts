@@ -3,20 +3,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Client } from '@replit/object-storage';
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// Lazy-initialized object storage client
-let storageClient: Client | null = null;
-
-function getStorageClient(): Client {
-  if (!storageClient) {
-    storageClient = new Client();
-  }
-  return storageClient;
-}
 
 /*
 <important_code_snippet_instructions>
