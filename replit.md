@@ -30,10 +30,16 @@ Preferred communication style: Simple, everyday language.
 - Neutral color scheme with financial context (chart colors for bullish/bearish indicators)
 
 **Key Components:**
-- `AnalysisDisplay`: Parses and renders structured technical analysis results with section-based layout
-- File upload via react-dropzone with image preview
+- `AnalysisDisplay`: Clean, document-style analysis display with typography-driven hierarchy
+  - Redesigned (Nov 2025) to remove excessive card boxes and improve readability
+  - Only ticker/bias header uses Card component
+  - Section headings are bold text without borders
+  - Separator components provide visual breaks between major sections
+  - Max-width container (4xl) for optimal reading
+  - Maintained all data-testid attributes for testing
+- File upload via react-dropzone with image preview and clipboard paste support
 - Form controls for timeframe selection (7, 14, 30, 45, 90 days, or custom)
-- Progress indicators for analysis status
+- Progress indicators for analysis status with multi-stage tracking
 - Toast notifications for user feedback
 
 **State Management:**
@@ -59,8 +65,11 @@ Preferred communication style: Simple, everyday language.
 **AI Integration:**
 - Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
 - Loads custom analysis prompt from `server/prompts/chart-analysis-prompt.txt`
+  - Simplified (Nov 2025) from 54 lines to 17 lines for more natural, conversational analysis
+  - Less prescriptive structure while maintaining quality and parse-ability
 - Includes Chart Patterns Diagram reference image for pattern recognition
-- Vision API for chart image analysis
+- Vision API for chart image analysis with multi-format support (PNG, JPEG, WebP, GIF)
+  - Dynamic MIME type detection instead of hardcoded format
 - Structured response parsing to extract ticker, bias (bullish/bearish/neutral), and date range
 
 **Request/Response Flow:**
