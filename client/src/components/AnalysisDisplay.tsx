@@ -1,6 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BarChart3, TrendingUp, TrendingDown, Minus, AlertTriangle } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, AlertTriangle } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 interface AnalysisSection {
   title: string;
@@ -113,16 +114,16 @@ function parseAnalysis(text: string): ParsedAnalysis {
 
 function SectionContent({ content }: { content: string[] }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {content.map((line, index) => {
         const isBullet = line.startsWith('-') || line.startsWith('•');
         const isNumbered = line.match(/^\d+\.\s/);
         
         if (isBullet) {
           return (
-            <div key={index} className="flex gap-2 ml-2">
-              <span className="text-muted-foreground mt-1">•</span>
-              <p className="flex-1 text-sm leading-relaxed">
+            <div key={index} className="flex gap-3">
+              <span className="text-muted-foreground mt-1.5">•</span>
+              <p className="flex-1 leading-relaxed">
                 {line.replace(/^[-•]\s*/, '')}
               </p>
             </div>
@@ -131,11 +132,11 @@ function SectionContent({ content }: { content: string[] }) {
         
         if (isNumbered) {
           return (
-            <div key={index} className="flex gap-2 ml-2">
+            <div key={index} className="flex gap-3">
               <span className="text-muted-foreground font-medium">
                 {line.match(/^\d+\./)?.[0]}
               </span>
-              <p className="flex-1 text-sm leading-relaxed">
+              <p className="flex-1 leading-relaxed">
                 {line.replace(/^\d+\.\s*/, '')}
               </p>
             </div>
@@ -143,7 +144,7 @@ function SectionContent({ content }: { content: string[] }) {
         }
         
         return (
-          <p key={index} className="text-sm leading-relaxed">
+          <p key={index} className="leading-relaxed">
             {line}
           </p>
         );
@@ -192,134 +193,128 @@ export function AnalysisDisplay({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header Summary */}
-      <div className="space-y-4" data-testid="section-analysis-header">
-        <div className="flex flex-wrap items-center gap-3">
-          {ticker && (
-            <h2 className="text-xl font-semibold" data-testid="text-ticker">
-              {ticker}
-            </h2>
-          )}
-          {overallBias && (
-            <Badge 
-              className={`px-3 py-1 text-sm font-medium flex items-center gap-1.5 ${getBiasColor(overallBias)}`}
-              data-testid={`badge-bias-${overallBias}`}
-            >
-              {getBiasIcon(overallBias)}
-              {overallBias.charAt(0).toUpperCase() + overallBias.slice(1)}
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-          <span data-testid="text-timeframe">Timeframe: {timeframe}</span>
-          {dateRange && (
-            <span data-testid="text-date-range">{dateRange}</span>
-          )}
-        </div>
-      </div>
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Header Summary Card */}
+      <Card data-testid="section-analysis-header">
+        <CardContent className="pt-6">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            {ticker && (
+              <h2 className="text-2xl font-semibold" data-testid="text-ticker">
+                {ticker}
+              </h2>
+            )}
+            {overallBias && (
+              <Badge 
+                className={`px-3 py-1 text-sm font-medium flex items-center gap-1.5 no-default-hover-elevate no-default-active-elevate ${getBiasColor(overallBias)}`}
+                data-testid={`badge-bias-${overallBias}`}
+              >
+                {getBiasIcon(overallBias)}
+                {overallBias.charAt(0).toUpperCase() + overallBias.slice(1)}
+              </Badge>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <span data-testid="text-timeframe">Timeframe: {timeframe}</span>
+            {dateRange && (
+              <span data-testid="text-date-range">{dateRange}</span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Context Section */}
       {parsed.context && (
-        <Card data-testid="card-context-section">
-          <CardHeader>
-            <CardTitle className="text-base font-semibold" data-testid="title-context">
-              {parsed.context.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent data-testid="content-context">
+        <div data-testid="card-context-section">
+          <h3 className="text-lg font-semibold mb-4" data-testid="title-context">
+            {parsed.context.title}
+          </h3>
+          <div data-testid="content-context">
             <SectionContent content={parsed.context.content} />
-          </CardContent>
-        </Card>
+          </div>
+          <Separator className="mt-8" />
+        </div>
       )}
 
       {/* Trend & Market Structure */}
       {parsed.trend && (
-        <Card data-testid="card-trend-section">
-          <CardHeader>
-            <CardTitle className="text-base font-semibold" data-testid="title-trend">
-              {parsed.trend.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent data-testid="content-trend">
+        <div data-testid="card-trend-section">
+          <h3 className="text-lg font-semibold mb-4" data-testid="title-trend">
+            {parsed.trend.title}
+          </h3>
+          <div data-testid="content-trend">
             <SectionContent content={parsed.trend.content} />
-          </CardContent>
-        </Card>
+          </div>
+          <Separator className="mt-8" />
+        </div>
       )}
 
       {/* Chart Patterns */}
       {parsed.patterns && parsed.patterns.length > 0 && (
         <div data-testid="section-patterns">
-          <h3 className="text-lg font-semibold mb-4" data-testid="title-patterns-section">Chart Patterns</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <h3 className="text-lg font-semibold mb-6" data-testid="title-patterns-section">Chart Patterns</h3>
+          <div className="space-y-6">
             {parsed.patterns.map((pattern, index) => (
-              <Card key={index} data-testid={`card-pattern-${index}`}>
-                <CardHeader>
-                  <CardTitle className="text-sm font-semibold" data-testid={`title-pattern-${index}`}>
-                    {pattern.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent data-testid={`content-pattern-${index}`}>
+              <div key={index} data-testid={`card-pattern-${index}`}>
+                <h4 className="font-semibold mb-3" data-testid={`title-pattern-${index}`}>
+                  {pattern.title}
+                </h4>
+                <div data-testid={`content-pattern-${index}`}>
                   <SectionContent content={pattern.content} />
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
+          <Separator className="mt-8" />
         </div>
       )}
 
       {/* Indicators */}
       {parsed.indicators && parsed.indicators.length > 0 && (
         <div data-testid="section-indicators">
-          <h3 className="text-lg font-semibold mb-4" data-testid="title-indicators-section">Technical Indicators</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <h3 className="text-lg font-semibold mb-6" data-testid="title-indicators-section">Technical Indicators</h3>
+          <div className="space-y-6">
             {parsed.indicators.map((indicator, index) => (
-              <Card key={index} data-testid={`card-indicator-${index}`}>
-                <CardHeader>
-                  <CardTitle className="text-sm font-semibold flex items-center gap-2" data-testid={`title-indicator-${index}`}>
-                    <BarChart3 className="w-4 h-4" />
-                    {indicator.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent data-testid={`content-indicator-${index}`}>
+              <div key={index} data-testid={`card-indicator-${index}`}>
+                <h4 className="font-semibold mb-3" data-testid={`title-indicator-${index}`}>
+                  {indicator.title}
+                </h4>
+                <div data-testid={`content-indicator-${index}`}>
                   <SectionContent content={indicator.content} />
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
+          <Separator className="mt-8" />
         </div>
       )}
 
       {/* Bias Summary */}
       {parsed.bias && (
-        <Card data-testid="card-bias-section">
-          <CardHeader>
-            <CardTitle className="text-base font-semibold" data-testid="title-bias">
-              {parsed.bias.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent data-testid="content-bias">
+        <div data-testid="card-bias-section">
+          <h3 className="text-lg font-semibold mb-4" data-testid="title-bias">
+            {parsed.bias.title}
+          </h3>
+          <div data-testid="content-bias">
             <SectionContent content={parsed.bias.content} />
-          </CardContent>
-        </Card>
+          </div>
+          <Separator className="mt-8" />
+        </div>
       )}
 
       {/* Scenarios */}
       {parsed.scenarios && parsed.scenarios.length > 0 && (
         <div data-testid="section-scenarios">
-          <h3 className="text-lg font-semibold mb-4" data-testid="title-scenarios-section">Potential Scenarios</h3>
-          <div className="space-y-4">
+          <h3 className="text-lg font-semibold mb-6" data-testid="title-scenarios-section">Potential Scenarios</h3>
+          <div className="space-y-6">
             {parsed.scenarios.map((scenario, index) => (
-              <Card key={index} data-testid={`card-scenario-${index}`}>
-                <CardHeader>
-                  <CardTitle className="text-sm font-semibold" data-testid={`title-scenario-${index}`}>
-                    {scenario.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent data-testid={`content-scenario-${index}`}>
+              <div key={index} data-testid={`card-scenario-${index}`}>
+                <h4 className="font-semibold mb-3" data-testid={`title-scenario-${index}`}>
+                  {scenario.title}
+                </h4>
+                <div data-testid={`content-scenario-${index}`}>
                   <SectionContent content={scenario.content} />
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
         </div>
@@ -327,40 +322,33 @@ export function AnalysisDisplay({
 
       {/* Full Analysis Fallback */}
       {!parsed.context && !parsed.trend && !parsed.patterns && !parsed.indicators && (
-        <Card data-testid="card-analysis-fallback">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold flex items-center gap-2" data-testid="title-analysis-fallback">
-              <BarChart3 className="w-5 h-5" />
-              Technical Analysis
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="prose prose-sm max-w-none" data-testid="content-analysis-fallback">
-              {analysisText.split('\n').map((line, index) => {
-                if (!line.trim()) return null;
-                return (
-                  <p key={index} className="text-sm leading-relaxed mb-2" data-testid={`text-analysis-line-${index}`}>
-                    {line}
-                  </p>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+        <div data-testid="card-analysis-fallback">
+          <h3 className="text-lg font-semibold mb-4" data-testid="title-analysis-fallback">
+            Technical Analysis
+          </h3>
+          <div className="space-y-3" data-testid="content-analysis-fallback">
+            {analysisText.split('\n').map((line, index) => {
+              if (!line.trim()) return null;
+              return (
+                <p key={index} className="leading-relaxed" data-testid={`text-analysis-line-${index}`}>
+                  {line}
+                </p>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {/* Disclaimer */}
       {(parsed.disclaimer || analysisText.toLowerCase().includes('disclaimer')) && (
-        <Card className="bg-muted/30">
-          <CardContent className="pt-6">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-              <p className="text-xs text-muted-foreground" data-testid="text-disclaimer">
-                {parsed.disclaimer || "This is educational technical analysis based on the provided chart and is not financial advice. Always conduct your own research and consult with financial professionals before making investment decisions."}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="bg-muted/30 rounded-lg p-4 mt-12">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-disclaimer">
+              {parsed.disclaimer || "This is educational technical analysis based on the provided chart and is not financial advice. Always conduct your own research and consult with financial professionals before making investment decisions."}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

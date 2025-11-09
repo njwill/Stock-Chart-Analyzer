@@ -25,6 +25,7 @@ const anthropic = new Anthropic({
 
 interface ChartAnalysisParams {
   chartImageBase64: string;
+  chartMimeType: string;
   timeframe: string;
   chartPatternsImageBase64?: string;
 }
@@ -84,7 +85,7 @@ function extractTicker(analysisText: string): string | undefined {
 
 // Analyze stock chart using Claude Sonnet 4.5 with vision
 export async function analyzeStockChart(params: ChartAnalysisParams): Promise<AnalysisResult> {
-  const { chartImageBase64, timeframe } = params;
+  const { chartImageBase64, chartMimeType, timeframe } = params;
   
   // Load the analysis prompt and chart patterns reference image
   const [analysisPrompt, chartPatternsBase64] = await Promise.all([
@@ -128,7 +129,7 @@ Focus your analysis on the specified ${timeframeText} timeframe and provide deta
               type: 'image',
               source: {
                 type: 'base64',
-                media_type: 'image/png',
+                media_type: chartMimeType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
                 data: chartImageBase64,
               },
             },

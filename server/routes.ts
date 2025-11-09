@@ -42,6 +42,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Convert image buffer to base64
       const chartImageBase64 = req.file.buffer.toString('base64');
+      const chartMimeType = req.file.mimetype;
 
       // Determine the actual timeframe value
       const actualTimeframe = timeframe === 'custom' ? customTimeframe : timeframe;
@@ -49,6 +50,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Analyze the chart with Claude
       const result = await analyzeStockChart({
         chartImageBase64,
+        chartMimeType,
         timeframe: actualTimeframe,
       });
 
