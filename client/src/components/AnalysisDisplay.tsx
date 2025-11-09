@@ -112,6 +112,53 @@ function parseAnalysis(text: string): ParsedAnalysis {
   return sections;
 }
 
+// Parse inline Markdown formatting (bold, italic) and return JSX elements
+function parseMarkdown(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  let currentIndex = 0;
+  
+  // Regex to match **bold** or *italic* or __bold__ or _italic_
+  const markdownRegex = /(\*\*|__)(.*?)\1|\*([^*]+)\*|_([^_]+)_/g;
+  let match;
+  
+  while ((match = markdownRegex.exec(text)) !== null) {
+    // Add text before the match
+    if (match.index > currentIndex) {
+      parts.push(text.substring(currentIndex, match.index));
+    }
+    
+    // Add the formatted text
+    if (match[1] === '**' || match[1] === '__') {
+      // Bold text
+      parts.push(<strong key={match.index}>{match[2]}</strong>);
+    } else if (match[3]) {
+      // Italic with single asterisk
+      parts.push(<em key={match.index}>{match[3]}</em>);
+    } else if (match[4]) {
+      // Italic with single underscore
+      parts.push(<em key={match.index}>{match[4]}</em>);
+    }
+    
+    currentIndex = match.index + match[0].length;
+  }
+  
+  // Add remaining text
+  if (currentIndex < text.length) {
+    parts.push(text.substring(currentIndex));
+  }
+  
+  return parts.length > 0 ? parts : [text];
+}
+
+// Strip Markdown formatting from text (for headings where we want plain text)
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1')  // Remove **bold**
+    .replace(/__(.*?)__/g, '$1')      // Remove __bold__
+    .replace(/\*(.*?)\*/g, '$1')      // Remove *italic*
+    .replace(/_(.*?)_/g, '$1');       // Remove _italic_
+}
+
 function SectionContent({ content }: { content: string[] }) {
   return (
     <div className="space-y-3">
@@ -120,24 +167,26 @@ function SectionContent({ content }: { content: string[] }) {
         const isNumbered = line.match(/^\d+\.\s/);
         
         if (isBullet) {
+          const text = line.replace(/^[-•]\s*/, '');
           return (
             <div key={index} className="flex gap-3">
               <span className="text-muted-foreground mt-1.5">•</span>
               <p className="flex-1 leading-relaxed">
-                {line.replace(/^[-•]\s*/, '')}
+                {parseMarkdown(text)}
               </p>
             </div>
           );
         }
         
         if (isNumbered) {
+          const text = line.replace(/^\d+\.\s*/, '');
           return (
             <div key={index} className="flex gap-3">
               <span className="text-muted-foreground font-medium">
                 {line.match(/^\d+\./)?.[0]}
               </span>
               <p className="flex-1 leading-relaxed">
-                {line.replace(/^\d+\.\s*/, '')}
+                {parseMarkdown(text)}
               </p>
             </div>
           );
@@ -145,7 +194,7 @@ function SectionContent({ content }: { content: string[] }) {
         
         return (
           <p key={index} className="leading-relaxed">
-            {line}
+            {parseMarkdown(line)}
           </p>
         );
       })}
@@ -226,7 +275,7 @@ export function AnalysisDisplay({
       {parsed.context && (
         <div data-testid="card-context-section">
           <h3 className="text-lg font-semibold mb-4" data-testid="title-context">
-            {parsed.context.title}
+            {stripMarkdown(parsed.context.title)}
           </h3>
           <div data-testid="content-context">
             <SectionContent content={parsed.context.content} />
@@ -239,7 +288,7 @@ export function AnalysisDisplay({
       {parsed.trend && (
         <div data-testid="card-trend-section">
           <h3 className="text-lg font-semibold mb-4" data-testid="title-trend">
-            {parsed.trend.title}
+            {stripMarkdown(parsed.trend.title)}
           </h3>
           <div data-testid="content-trend">
             <SectionContent content={parsed.trend.content} />
@@ -256,7 +305,7 @@ export function AnalysisDisplay({
             {parsed.patterns.map((pattern, index) => (
               <div key={index} data-testid={`card-pattern-${index}`}>
                 <h4 className="font-semibold mb-3" data-testid={`title-pattern-${index}`}>
-                  {pattern.title}
+                  {stripMarkdown(pattern.title)}
                 </h4>
                 <div data-testid={`content-pattern-${index}`}>
                   <SectionContent content={pattern.content} />
@@ -276,7 +325,7 @@ export function AnalysisDisplay({
             {parsed.indicators.map((indicator, index) => (
               <div key={index} data-testid={`card-indicator-${index}`}>
                 <h4 className="font-semibold mb-3" data-testid={`title-indicator-${index}`}>
-                  {indicator.title}
+                  {stripMarkdown(indicator.title)}
                 </h4>
                 <div data-testid={`content-indicator-${index}`}>
                   <SectionContent content={indicator.content} />
@@ -292,7 +341,7 @@ export function AnalysisDisplay({
       {parsed.bias && (
         <div data-testid="card-bias-section">
           <h3 className="text-lg font-semibold mb-4" data-testid="title-bias">
-            {parsed.bias.title}
+            {stripMarkdown(parsed.bias.title)}
           </h3>
           <div data-testid="content-bias">
             <SectionContent content={parsed.bias.content} />
@@ -309,7 +358,7 @@ export function AnalysisDisplay({
             {parsed.scenarios.map((scenario, index) => (
               <div key={index} data-testid={`card-scenario-${index}`}>
                 <h4 className="font-semibold mb-3" data-testid={`title-scenario-${index}`}>
-                  {scenario.title}
+                  {stripMarkdown(scenario.title)}
                 </h4>
                 <div data-testid={`content-scenario-${index}`}>
                   <SectionContent content={scenario.content} />
@@ -331,7 +380,7 @@ export function AnalysisDisplay({
               if (!line.trim()) return null;
               return (
                 <p key={index} className="leading-relaxed" data-testid={`text-analysis-line-${index}`}>
-                  {line}
+                  {parseMarkdown(line)}
                 </p>
               );
             })}
