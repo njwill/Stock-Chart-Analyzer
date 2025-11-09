@@ -38,6 +38,9 @@ Preferred communication style: Simple, everyday language.
   - Section headings are bold text without borders
   - Separator components provide visual breaks between major sections
   - Max-width container (4xl) for optimal reading
+  - **Rendering Order (Nov 2025):** Indicators → Divergences/Trends → Patterns → Scenarios
+    - Fixed to match prompt's numbered section order
+    - Technical Indicators always displays first (section 1)
   - Maintained all data-testid attributes for testing
 - File upload via react-dropzone with image preview and clipboard paste support
 - Form controls for timeframe selection (7, 14, 30, 45, 90 days, or custom)
@@ -67,20 +70,29 @@ Preferred communication style: Simple, everyday language.
 **AI Integration:**
 - Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
 - Loads custom analysis prompt from `server/prompts/chart-analysis-prompt.txt`
-  - Updated (Nov 2025) to explicitly request scenarios with directional labels and probabilities
-  - Requires format: "Scenario N: [Direction] [Description] (XX% probability)"
-  - Ensures probabilities add up to ~100%
+  - **Prompt Structure (Nov 2025):** Explicit numbered sections to ensure consistent output:
+    - "1. TECHNICAL INDICATORS" (with indicators as bullet points, not separate headings)
+    - "2. DIVERGENCES & TRENDS"
+    - "3. CHART PATTERNS"
+    - "4. SCENARIOS" (with probabilities adding to ~100%)
+  - Includes explicit instruction: "Do NOT create separate headings for each indicator"
+  - Format: "Scenario N: [Direction] [Description] (XX% probability)"
 - Includes Chart Patterns Diagram reference image for pattern recognition
 - Vision API for chart image analysis with multi-format support (PNG, JPEG, WebP, GIF)
   - Dynamic MIME type detection instead of hardcoded format
+  - **Image Order:** Chart image sent FIRST, then patterns diagram (matches message context)
+- **Response Parsing (Nov 2025):**
+  - Parser recognizes numbered headings ("1. TITLE"), Markdown ("#"), and bold ("**TITLE**")
+  - Section mapping includes 'divergence/divergences' → 'trend', 'indicator/technical indicator' → 'indicators'
+  - Sections without matches are dropped (logged as null in debug mode)
+  - Debug logging tracks section classification for troubleshooting
 - **Bias Calculation (Nov 2025):**
-  - Overall bias is calculated from scenario probabilities, not stated by Claude
+  - Overall bias calculated from scenario probabilities, not Claude's statement
   - Parser extracts direction (bullish/bearish/neutral) and probability from each scenario
   - Direction detected from first occurrence in scenario header (first 3 lines)
   - Probabilities aggregated by direction; highest total determines overall bias
-  - This ensures badge consistency with scenario probabilities
+  - Ensures badge consistency with scenario probabilities
   - Comprehensive fallback logic for malformed/missing scenario data
-- Structured response parsing to extract ticker, bias, and date range
 
 **Request/Response Flow:**
 1. Client uploads chart image with timeframe selection
