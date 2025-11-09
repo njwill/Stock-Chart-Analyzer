@@ -286,7 +286,27 @@ export function AnalysisDisplay({
         </div>
       )}
 
-      {/* Trend & Market Structure */}
+      {/* Indicators - Moved to first position to match expected order */}
+      {parsed.indicators && parsed.indicators.length > 0 && (
+        <div data-testid="section-indicators">
+          <h3 className="text-lg font-semibold mb-6" data-testid="title-indicators-section">Technical Indicators</h3>
+          <div className="space-y-6">
+            {parsed.indicators.map((indicator, index) => (
+              <div key={index} data-testid={`card-indicator-${index}`}>
+                <h4 className="font-semibold mb-3" data-testid={`title-indicator-${index}`}>
+                  {stripMarkdown(indicator.title)}
+                </h4>
+                <div data-testid={`content-indicator-${index}`}>
+                  <SectionContent content={indicator.content} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <Separator className="mt-8" />
+        </div>
+      )}
+
+      {/* Trend & Market Structure / Divergences */}
       {parsed.trend && (
         <div data-testid="card-trend-section">
           <h3 className="text-lg font-semibold mb-4" data-testid="title-trend">
@@ -311,26 +331,6 @@ export function AnalysisDisplay({
                 </h4>
                 <div data-testid={`content-pattern-${index}`}>
                   <SectionContent content={pattern.content} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <Separator className="mt-8" />
-        </div>
-      )}
-
-      {/* Indicators */}
-      {parsed.indicators && parsed.indicators.length > 0 && (
-        <div data-testid="section-indicators">
-          <h3 className="text-lg font-semibold mb-6" data-testid="title-indicators-section">Technical Indicators</h3>
-          <div className="space-y-6">
-            {parsed.indicators.map((indicator, index) => (
-              <div key={index} data-testid={`card-indicator-${index}`}>
-                <h4 className="font-semibold mb-3" data-testid={`title-indicator-${index}`}>
-                  {stripMarkdown(indicator.title)}
-                </h4>
-                <div data-testid={`content-indicator-${index}`}>
-                  <SectionContent content={indicator.content} />
                 </div>
               </div>
             ))}

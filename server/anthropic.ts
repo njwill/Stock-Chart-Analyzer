@@ -231,16 +231,16 @@ Focus your analysis on the specified ${timeframeText} timeframe and provide deta
               type: 'image',
               source: {
                 type: 'base64',
-                media_type: 'image/png',
-                data: chartPatternsBase64,
+                media_type: chartMimeType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
+                data: chartImageBase64,
               },
             },
             {
               type: 'image',
               source: {
                 type: 'base64',
-                media_type: chartMimeType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
-                data: chartImageBase64,
+                media_type: 'image/png',
+                data: chartPatternsBase64,
               },
             },
           ],
