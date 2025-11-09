@@ -1,0 +1,130 @@
+# Stock Chart Analysis Application
+
+## Overview
+
+This is a web-based stock chart analysis tool that leverages AI (Claude/Anthropic) to provide professional technical analysis of uploaded stock charts. Users upload chart images, select analysis timeframes, and receive detailed technical analysis including trend identification, chart patterns, indicator analysis, and trading scenarios.
+
+The application is built as a full-stack TypeScript application with a React frontend and Express backend, designed for traders and technical analysts seeking AI-powered insights into stock chart patterns and market structure.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Technology Stack:**
+- React 18 with TypeScript
+- Vite as build tool and dev server
+- Wouter for client-side routing
+- TanStack Query for server state management
+- Shadcn/ui component library (New York variant) with Radix UI primitives
+- Tailwind CSS for styling with custom design tokens
+
+**Design System:**
+- Material Design principles adapted for financial/trading applications
+- Inspired by professional trading platforms (Bloomberg Terminal, TradingView)
+- Typography: Inter for UI text, JetBrains Mono for numerical data
+- Focus on data clarity, professional credibility, and efficient information hierarchy
+- Neutral color scheme with financial context (chart colors for bullish/bearish indicators)
+
+**Key Components:**
+- `AnalysisDisplay`: Parses and renders structured technical analysis results with section-based layout
+- File upload via react-dropzone with image preview
+- Form controls for timeframe selection (7, 14, 30, 45, 90 days, or custom)
+- Progress indicators for analysis status
+- Toast notifications for user feedback
+
+**State Management:**
+- TanStack Query for API calls and caching
+- Local React state for form inputs and UI state
+- No global state management (Redux/Zustand) - keeping it simple with query cache
+
+### Backend Architecture
+
+**Technology Stack:**
+- Node.js with Express
+- TypeScript (ESM modules)
+- Multer for multipart/form-data file uploads
+- Anthropic SDK for AI integration
+
+**API Design:**
+- RESTful endpoint: `POST /api/analyze-chart`
+- Accepts multipart form data with chart image and timeframe parameters
+- File size limit: 10MB
+- Image validation (only image MIME types accepted)
+- Memory storage (no disk persistence) for uploaded files
+
+**AI Integration:**
+- Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
+- Loads custom analysis prompt from `server/prompts/chart-analysis-prompt.txt`
+- Includes Chart Patterns Diagram reference image for pattern recognition
+- Vision API for chart image analysis
+- Structured response parsing to extract ticker, bias (bullish/bearish/neutral), and date range
+
+**Request/Response Flow:**
+1. Client uploads chart image with timeframe selection
+2. Server validates file type and size
+3. Image converted to base64 for Anthropic API
+4. Custom prompt + chart image + reference diagram sent to Claude
+5. AI response parsed and structured
+6. JSON response returned with analysis text and metadata
+
+### Data Storage
+
+**Current Implementation:**
+- In-memory storage via `MemStorage` class
+- User management schema defined but minimal usage (appears to be template code)
+- No persistent database for chart analyses or user data
+- File uploads stored in memory only (not persisted to disk)
+
+**Database Schema (Drizzle ORM):**
+- Configured for PostgreSQL via Neon Database
+- Schema defined in `shared/schema.ts` with Zod validation
+- Database URL from environment variable
+- Migrations configured to `./migrations` directory
+- **Note:** Database appears provisioned but not actively used for core functionality
+
+**Rationale:**
+- Stateless analysis service - each request is independent
+- No need to store historical analyses or user sessions
+- Simplifies deployment and scaling
+- Reduces data privacy concerns (no chart storage)
+
+### External Dependencies
+
+**Third-Party Services:**
+1. **Anthropic Claude API**
+   - Primary AI service for chart analysis
+   - Requires `ANTHROPIC_API_KEY` environment variable
+   - Uses vision capabilities for image analysis
+   - Current model: claude-sonnet-4-20250514
+
+2. **Neon Database (PostgreSQL)**
+   - Serverless PostgreSQL via `@neondatabase/serverless`
+   - Configured but minimally utilized in current implementation
+   - Connection string via `DATABASE_URL` environment variable
+   - Ready for future feature expansion (user accounts, analysis history, etc.)
+
+3. **Google Fonts**
+   - Inter font family (weights: 400, 500, 600, 700)
+   - JetBrains Mono (weights: 400, 500, 600, 700)
+   - Loaded via CDN in HTML head
+
+**Development Tools:**
+- Replit-specific plugins for dev banner, error overlay, and cartographer
+- ESBuild for server bundling in production
+- Drizzle Kit for database migrations
+
+**UI Component Libraries:**
+- Radix UI primitives (accordion, dialog, dropdown, select, toast, etc.)
+- Custom Shadcn/ui components built on Radix
+- Lucide React for icons
+- class-variance-authority for component variants
+- react-dropzone for file uploads
+
+**Validation & Type Safety:**
+- Zod schemas for request/response validation
+- Shared schema definitions between client and server
+- TypeScript strict mode enabled

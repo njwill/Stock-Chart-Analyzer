@@ -1,0 +1,341 @@
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { Upload, BarChart3, AlertTriangle } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { AnalysisDisplay } from "@/components/AnalysisDisplay";
+import { TIMEFRAME_OPTIONS } from "@shared/schema";
+import type { ChartAnalysisResponse } from "@shared/schema";
+
+export default function Home() {
+  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [timeframe, setTimeframe] = useState<string>("7");
+  const [customTimeframe, setCustomTimeframe] = useState<string>("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [analysisStatus, setAnalysisStatus] = useState<string>('');
+  const [analysisResult, setAnalysisResult] = useState<ChartAnalysisResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      const file = acceptedFiles[0];
+      setUploadedImage(file);
+      setError(null);
+      
+      const reader = new FileReader();
+      reader.onload = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+
+      toast({
+        title: "Chart uploaded",
+        description: `${file.name} is ready for analysis`,
+      });
+    }
+  }, [toast]);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg', '.webp']
+    },
+    maxFiles: 1,
+    multiple: false,
+  });
+
+  const handleAnalyze = async () => {
+    if (!uploadedImage) {
+      toast({
+        title: "No chart uploaded",
+        description: "Please upload a chart image first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (timeframe === "custom" && (!customTimeframe || parseInt(customTimeframe) <= 0)) {
+      toast({
+        title: "Invalid timeframe",
+        description: "Please enter a valid custom timeframe",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setError(null);
+    setAnalysisResult(null);
+    setAnalysisProgress(0);
+
+    try {
+      // Progress: Preparing upload
+      setAnalysisStatus('Preparing chart upload...');
+      setAnalysisProgress(10);
+      
+      const formData = new FormData();
+      formData.append('chart', uploadedImage);
+      formData.append('timeframe', timeframe);
+      if (timeframe === "custom") {
+        formData.append('customTimeframe', customTimeframe);
+      }
+
+      // Progress: Uploading
+      setAnalysisStatus('Uploading chart...');
+      setAnalysisProgress(25);
+
+      const response = await fetch('/api/analyze-chart', {
+        method: 'POST',
+        body: formData,
+      });
+
+      // Progress: Processing with Claude
+      setAnalysisStatus('Analyzing chart with Claude Sonnet 4.5...');
+      setAnalysisProgress(50);
+
+      if (!response.ok) {
+        throw new Error('Analysis failed');
+      }
+
+      // Progress: Parsing results
+      setAnalysisStatus('Processing analysis results...');
+      setAnalysisProgress(90);
+
+      const data = await response.json();
+      
+      setAnalysisProgress(100);
+      setAnalysisStatus('Complete');
+      setAnalysisResult(data);
+      
+      toast({
+        title: "Analysis complete",
+        description: "Your chart has been analyzed successfully",
+      });
+    } catch (err) {
+      setError('Failed to analyze chart. Please try again.');
+      toast({
+        title: "Analysis failed",
+        description: "There was an error analyzing your chart",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => {
+        setIsAnalyzing(false);
+        setAnalysisProgress(0);
+        setAnalysisStatus('');
+      }, 500);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <BarChart3 className="w-6 h-6 text-primary" />
+            <h1 className="text-xl font-semibold" data-testid="text-app-title">Stock Chart Analyzer</h1>
+          </div>
+          {analysisResult && (
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setAnalysisResult(null);
+                setUploadedImage(null);
+                setImagePreview(null);
+              }}
+              data-testid="button-new-analysis"
+            >
+              New Analysis
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
+        {!analysisResult ? (
+          <div className="space-y-6">
+            {/* Upload Zone */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold">Upload Chart</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div
+                  {...getRootProps()}
+                  className={`
+                    min-h-64 border-2 border-dashed rounded-lg
+                    flex flex-col items-center justify-center gap-4 p-8
+                    cursor-pointer transition-colors
+                    ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
+                  `}
+                  data-testid="dropzone-upload"
+                >
+                  <input {...getInputProps()} />
+                  {imagePreview ? (
+                    <div className="w-full max-w-2xl">
+                      <img 
+                        src={imagePreview} 
+                        alt="Chart preview" 
+                        className="w-full h-auto max-h-64 object-contain rounded-lg"
+                        data-testid="img-chart-preview"
+                      />
+                      <p className="text-sm text-muted-foreground text-center mt-4">
+                        {uploadedImage?.name}
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="w-16 h-16 text-muted-foreground" />
+                      <div className="text-center">
+                        <p className="text-base font-medium">
+                          {isDragActive ? 'Drop chart here' : 'Drop chart image here or click to browse'}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Supported formats: PNG, JPG, JPEG, WEBP
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Timeframe Selector */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold">Analysis Timeframe</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="timeframe" className="text-sm font-medium mb-2 block">
+                    Select Projection Period
+                  </Label>
+                  <Select value={timeframe} onValueChange={setTimeframe}>
+                    <SelectTrigger 
+                      id="timeframe" 
+                      className="w-full max-w-xs"
+                      data-testid="select-timeframe"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIMEFRAME_OPTIONS.map((option) => (
+                        <SelectItem 
+                          key={option.value} 
+                          value={option.value}
+                          data-testid={`option-timeframe-${option.value}`}
+                        >
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {timeframe === "custom" && (
+                  <div>
+                    <Label htmlFor="custom-days" className="text-sm font-medium mb-2 block">
+                      Custom Days
+                    </Label>
+                    <Input
+                      id="custom-days"
+                      type="number"
+                      min="1"
+                      placeholder="Enter number of days"
+                      value={customTimeframe}
+                      onChange={(e) => setCustomTimeframe(e.target.value)}
+                      className="w-full max-w-xs"
+                      data-testid="input-custom-timeframe"
+                    />
+                  </div>
+                )}
+
+                <Button
+                  onClick={handleAnalyze}
+                  disabled={!uploadedImage || isAnalyzing}
+                  className="w-full max-w-xs h-12 text-base font-semibold mt-6"
+                  data-testid="button-analyze"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    'Analyze Chart'
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {error && (
+              <Card className="border-destructive">
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-3 text-destructive">
+                    <AlertTriangle className="w-5 h-5" />
+                    <p className="font-medium" data-testid="text-error">{error}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* Chart Preview */}
+            {imagePreview && (
+              <Card>
+                <CardContent className="pt-6">
+                  <img 
+                    src={imagePreview} 
+                    alt="Analyzed chart" 
+                    className="w-full h-auto max-h-48 md:max-h-64 object-contain rounded-lg"
+                    data-testid="img-analyzed-chart"
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Structured Analysis Display */}
+            <AnalysisDisplay
+              analysisText={analysisResult.analysis}
+              overallBias={analysisResult.overallBias}
+              ticker={analysisResult.ticker}
+              timeframe={analysisResult.timeframe}
+              dateRange={analysisResult.dateRange}
+            />
+          </div>
+        )}
+
+        {/* Loading State with Progress */}
+        {isAnalyzing && (
+          <Card className="mt-8">
+            <CardContent className="py-12">
+              <div className="flex flex-col items-center justify-center gap-6 max-w-md mx-auto">
+                <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" data-testid="spinner-loading"></div>
+                <div className="w-full space-y-2">
+                  <p className="text-lg font-medium text-center">{analysisStatus}</p>
+                  <Progress value={analysisProgress} className="h-2" />
+                  <p className="text-sm text-muted-foreground text-center">
+                    {analysisProgress < 50 
+                      ? 'Preparing analysis...'
+                      : analysisProgress < 90
+                      ? 'Claude is examining your chart for patterns, trends, and indicators'
+                      : 'Finalizing results...'}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+    </div>
+  );
+}
