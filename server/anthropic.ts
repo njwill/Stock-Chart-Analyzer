@@ -51,30 +51,65 @@ async function loadChartPatternsImage(): Promise<string> {
   return imageBuffer.toString('base64');
 }
 
-// Extract overall bias from analysis text
+// Extract overall bias from analysis text by calculating from scenario probabilities
 function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | undefined {
   const lowerText = analysisText.toLowerCase();
   
-  // Look for explicit bias statements
-  if (lowerText.includes('overall bias: bullish') || lowerText.includes('bias: **bullish**')) {
-    return 'bullish';
-  }
-  if (lowerText.includes('overall bias: bearish') || lowerText.includes('bias: **bearish**')) {
-    return 'bearish';
-  }
-  if (lowerText.includes('overall bias: neutral') || lowerText.includes('bias: **neutral**')) {
+  // Find all scenario lines with format: "Scenario N: [Direction] [Description] (XX% probability)"
+  // Matches patterns like "Scenario 1: Bullish Breakout (45% probability)"
+  const scenarioRegex = /scenario\s+\d+:\s*(bullish|bearish|neutral)\s+[^(]+\((\d+)%\s*probability\)/gi;
+  const matches = [...analysisText.matchAll(scenarioRegex)];
+  
+  if (matches.length === 0) {
+    // Fallback: look for explicit bias statements if no scenarios found
+    if (lowerText.includes('overall bias: bullish') || lowerText.includes('bias: **bullish**')) {
+      return 'bullish';
+    }
+    if (lowerText.includes('overall bias: bearish') || lowerText.includes('bias: **bearish**')) {
+      return 'bearish';
+    }
+    if (lowerText.includes('overall bias: neutral') || lowerText.includes('bias: **neutral**')) {
+      return 'neutral';
+    }
+    
+    // Final fallback: count bullish vs bearish mentions in the first 500 chars
+    const intro = lowerText.substring(0, 500);
+    const bullishCount = (intro.match(/bullish/g) || []).length;
+    const bearishCount = (intro.match(/bearish/g) || []).length;
+    
+    if (bullishCount > bearishCount + 1) return 'bullish';
+    if (bearishCount > bullishCount + 1) return 'bearish';
+    
     return 'neutral';
   }
   
-  // Count bullish vs bearish mentions in the first 500 chars
-  const intro = lowerText.substring(0, 500);
-  const bullishCount = (intro.match(/bullish/g) || []).length;
-  const bearishCount = (intro.match(/bearish/g) || []).length;
+  // Calculate total probability for each direction
+  const probabilities = {
+    bullish: 0,
+    bearish: 0,
+    neutral: 0,
+  };
   
-  if (bullishCount > bearishCount + 1) return 'bullish';
-  if (bearishCount > bullishCount + 1) return 'bearish';
+  for (const match of matches) {
+    const direction = match[1].toLowerCase() as 'bullish' | 'bearish' | 'neutral';
+    const probability = parseInt(match[2], 10);
+    probabilities[direction] += probability;
+  }
   
-  return 'neutral';
+  // Return the direction with the highest total probability
+  let maxDirection: 'bullish' | 'bearish' | 'neutral' = 'neutral';
+  let maxProbability = probabilities.neutral;
+  
+  if (probabilities.bullish > maxProbability) {
+    maxDirection = 'bullish';
+    maxProbability = probabilities.bullish;
+  }
+  
+  if (probabilities.bearish > maxProbability) {
+    maxDirection = 'bearish';
+  }
+  
+  return maxDirection;
 }
 
 // Extract ticker from analysis text
