@@ -261,6 +261,9 @@ Focus your analysis on the specified ${timeframeText} timeframe and provide deta
       ? response.content[0].text 
       : '';
 
+    console.log('[DEBUG] Claude response (first 500 chars):', analysisText.substring(0, 500));
+    console.log('[DEBUG] Full response length:', analysisText.length);
+
     return {
       analysis: analysisText,
       ticker: extractTicker(analysisText),

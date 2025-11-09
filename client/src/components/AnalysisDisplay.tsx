@@ -29,6 +29,8 @@ function parseAnalysis(text: string): ParsedAnalysis {
     'identify context': 'context',
     'chart context': 'context',
     'trend': 'trend',
+    'divergence': 'trend',
+    'divergences': 'trend',
     'market structure': 'trend',
     'trend & market structure': 'trend',
     'trend and market structure': 'trend',
@@ -61,6 +63,8 @@ function parseAnalysis(text: string): ParsedAnalysis {
         const sectionKey = Object.entries(sectionMap).find(([key]) => 
           currentSection!.toLowerCase().includes(key)
         )?.[1];
+        
+        console.log('[DEBUG Parser] Section:', currentSection, '-> Mapped to:', sectionKey);
         
         if (sectionKey) {
           if (sectionKey === 'patterns' || sectionKey === 'indicators' || sectionKey === 'scenarios') {
