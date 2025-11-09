@@ -55,13 +55,75 @@ async function loadChartPatternsImage(): Promise<string> {
 function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | undefined {
   const lowerText = analysisText.toLowerCase();
   
-  // Find all scenario lines with format: "Scenario N: [Direction] [Description] (XX% probability)"
-  // Matches patterns like "Scenario 1: Bullish Breakout (45% probability)"
-  const scenarioRegex = /scenario\s+\d+:\s*(bullish|bearish|neutral)\s+[^(]+\((\d+)%\s*probability\)/gi;
-  const matches = Array.from(analysisText.matchAll(scenarioRegex));
+  // Parse scenario blocks (handles multi-line scenarios)
+  // Strategy: Split by "Scenario N" headers to get blocks, then search each block for direction and probability
+  const scenarioBlocks: string[] = [];
+  const scenarioHeaderRegex = /scenario\s+\d+/gi;
   
-  if (matches.length === 0) {
-    // Fallback: look for explicit bias statements if no scenarios found
+  let match;
+  const matches: Array<{ index: number }> = [];
+  
+  // Find all scenario headers
+  while ((match = scenarioHeaderRegex.exec(analysisText)) !== null) {
+    matches.push({ index: match.index });
+  }
+  
+  // Extract text blocks between scenario headers
+  for (let i = 0; i < matches.length; i++) {
+    const start = matches[i].index;
+    const end = i + 1 < matches.length ? matches[i + 1].index : analysisText.length;
+    scenarioBlocks.push(analysisText.substring(start, end));
+  }
+  
+  const scenarioData: Array<{ direction: 'bullish' | 'bearish' | 'neutral'; probability: number }> = [];
+  
+  for (const block of scenarioBlocks) {
+    // Extract direction from the HEADER AREA (first few lines) to handle multi-line formatting
+    // Check first 3 lines to catch patterns like:
+    // "Scenario 1:\n**Bearish Reversal** (40% probability)"
+    // This avoids false positives from direction mentions in the scenario description further down
+    const lines = block.split('\n');
+    const headerArea = lines.slice(0, Math.min(3, lines.length)).join('\n').toLowerCase();
+    
+    // Find which direction keyword appears FIRST (positionally) in the header area
+    // This prevents "Bearish ... with bullish invalidation" from being classified as bullish
+    let direction: 'bullish' | 'bearish' | 'neutral' | null = null;
+    let earliestPosition = Infinity;
+    
+    const bullishPos = headerArea.indexOf('bullish');
+    if (bullishPos !== -1 && bullishPos < earliestPosition) {
+      direction = 'bullish';
+      earliestPosition = bullishPos;
+    }
+    
+    const bearishPos = headerArea.indexOf('bearish');
+    if (bearishPos !== -1 && bearishPos < earliestPosition) {
+      direction = 'bearish';
+      earliestPosition = bearishPos;
+    }
+    
+    const neutralPos = headerArea.indexOf('neutral');
+    if (neutralPos !== -1 && neutralPos < earliestPosition) {
+      direction = 'neutral';
+      earliestPosition = neutralPos;
+    }
+    
+    // Extract probability - search entire block (can be on next line) for "(XX% probability)" or "(XX.X% probability)"
+    const probabilityMatch = block.match(/\((\d+(?:\.\d+)?)\s*%\s*probability\)/i);
+    
+    if (direction && probabilityMatch) {
+      const probability = parseFloat(probabilityMatch[1]);
+      
+      // Validate probability is a valid number
+      if (!isNaN(probability) && probability >= 0) {
+        scenarioData.push({ direction, probability });
+      }
+    }
+  }
+  
+  // Shared fallback logic
+  const fallbackBias = (): 'bullish' | 'bearish' | 'neutral' => {
+    // Look for explicit bias statements
     if (lowerText.includes('overall bias: bullish') || lowerText.includes('bias: **bullish**')) {
       return 'bullish';
     }
@@ -72,7 +134,7 @@ function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | 
       return 'neutral';
     }
     
-    // Final fallback: count bullish vs bearish mentions in the first 500 chars
+    // Count bullish vs bearish mentions in the first 500 chars
     const intro = lowerText.substring(0, 500);
     const bullishCount = (intro.match(/bullish/g) || []).length;
     const bearishCount = (intro.match(/bearish/g) || []).length;
@@ -81,6 +143,11 @@ function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | 
     if (bearishCount > bullishCount + 1) return 'bearish';
     
     return 'neutral';
+  };
+  
+  if (scenarioData.length === 0) {
+    console.warn('No scenario probabilities found in analysis text. Using fallback bias detection.');
+    return fallbackBias();
   }
   
   // Calculate total probability for each direction
@@ -90,11 +157,19 @@ function extractBias(analysisText: string): 'bullish' | 'bearish' | 'neutral' | 
     neutral: 0,
   };
   
-  for (const match of matches) {
-    const direction = match[1].toLowerCase() as 'bullish' | 'bearish' | 'neutral';
-    const probability = parseInt(match[2], 10);
-    probabilities[direction] += probability;
+  for (const scenario of scenarioData) {
+    probabilities[scenario.direction] += scenario.probability;
   }
+  
+  // Verify we found meaningful probabilities
+  const totalProbability = probabilities.bullish + probabilities.bearish + probabilities.neutral;
+  if (totalProbability === 0 || isNaN(totalProbability)) {
+    console.warn('Total scenario probability is invalid. Using fallback bias detection.');
+    return fallbackBias();
+  }
+  
+  // Log for debugging
+  console.log('Extracted scenario probabilities:', probabilities, `(Total: ${totalProbability.toFixed(1)}%)`);
   
   // Return the direction with the highest total probability
   let maxDirection: 'bullish' | 'bearish' | 'neutral' = 'neutral';

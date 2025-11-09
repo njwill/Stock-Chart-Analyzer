@@ -67,12 +67,20 @@ Preferred communication style: Simple, everyday language.
 **AI Integration:**
 - Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
 - Loads custom analysis prompt from `server/prompts/chart-analysis-prompt.txt`
-  - Simplified (Nov 2025) from 54 lines to 17 lines for more natural, conversational analysis
-  - Less prescriptive structure while maintaining quality and parse-ability
+  - Updated (Nov 2025) to explicitly request scenarios with directional labels and probabilities
+  - Requires format: "Scenario N: [Direction] [Description] (XX% probability)"
+  - Ensures probabilities add up to ~100%
 - Includes Chart Patterns Diagram reference image for pattern recognition
 - Vision API for chart image analysis with multi-format support (PNG, JPEG, WebP, GIF)
   - Dynamic MIME type detection instead of hardcoded format
-- Structured response parsing to extract ticker, bias (bullish/bearish/neutral), and date range
+- **Bias Calculation (Nov 2025):**
+  - Overall bias is calculated from scenario probabilities, not stated by Claude
+  - Parser extracts direction (bullish/bearish/neutral) and probability from each scenario
+  - Direction detected from first occurrence in scenario header (first 3 lines)
+  - Probabilities aggregated by direction; highest total determines overall bias
+  - This ensures badge consistency with scenario probabilities
+  - Comprehensive fallback logic for malformed/missing scenario data
+- Structured response parsing to extract ticker, bias, and date range
 
 **Request/Response Flow:**
 1. Client uploads chart image with timeframe selection
