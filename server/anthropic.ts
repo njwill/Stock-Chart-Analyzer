@@ -81,19 +81,26 @@ async function loadAnalysisPrompt(): Promise<string> {
   return ANALYSIS_PROMPT;
 }
 
-// Chart Patterns Diagram - inlined for production deployment compatibility
-// This is a base64-encoded PNG image (960KB) loaded once at server startup  
+// Chart Patterns Diagram - Base64 encoded PNG (704KB)
+// This reference image helps Claude identify chart patterns accurately
+// Loaded lazily on first use and cached in memory for subsequent requests
+let cachedPatternsBase64: string | null = null;
+
 async function loadChartPatternsImage(): Promise<string> {
+  if (cachedPatternsBase64) {
+    return cachedPatternsBase64;
+  }
+
   try {
-    // Try loading from filesystem first (development)
+    // Load from filesystem and cache
     const imagePath = path.join(__dirname, '..', 'attached_assets', 'Chart Patterns Diagram_1762709907421.png');
     const imageBuffer = await fs.readFile(imagePath);
-    return imageBuffer.toString('base64');
+    cachedPatternsBase64 = imageBuffer.toString('base64');
+    console.log('[INFO] Chart Patterns Diagram loaded and cached (', Math.round(cachedPatternsBase64.length / 1024), 'KB)');
+    return cachedPatternsBase64;
   } catch (error) {
-    // Fallback: return empty string and log error
-    // In production, you would inline the full base64 here
     console.error('[ERROR] Failed to load patterns diagram:', error);
-    return '';  // This will cause analysis to fail gracefully
+    throw new Error('Chart patterns diagram not available');
   }
 }
 
