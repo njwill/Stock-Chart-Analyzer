@@ -23,12 +23,13 @@ Preferred communication style: Simple, everyday language.
 - Tailwind CSS for styling with custom design tokens
 
 **Design System:**
-- Modern, minimal aesthetic inspired by Robinhood's design language
-- Emphasis on clean layouts, bold typography, and generous white space
+- Based on Robinhood's 2024-2025 visual identity (PORTO ROCHA rebrand)
+- Dark-first design with pure black (#000000) backgrounds and dark gray (#1F2123) elevated surfaces
+- "Robin Neon" yellow-green (#D5FD51) as signature accent for strategic CTAs and focus states
 - Typography: Inter for UI text, JetBrains Mono for numerical data
-- Color scheme: Robinhood signature green (#00C805) for primary actions and bullish indicators
-- Focus on approachable, accessible financial data presentation with professional credibility
-- High contrast, subtle shadows, and modern rounded corners throughout
+- Data visualization: Green (#5AC53A) for gains, Red-Orange (#EB5D2A) for losses
+- "Less is More" philosophy: Maximum 3-4 colors per screen, sophisticated and focused
+- High contrast white text on black, minimal shadows, modern rounded corners
 
 **Key Components:**
 - `AnalysisDisplay`: Clean, document-style analysis display with typography-driven hierarchy
