@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +51,53 @@ export default function Home() {
     maxFiles: 1,
     multiple: false,
   });
+
+  // Handle paste events for clipboard images
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      // Only handle paste if we're not analyzing and no result is shown
+      if (isAnalyzing || analysisResult) return;
+
+      const items = e.clipboardData?.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        
+        if (item.type.indexOf('image') !== -1) {
+          const blob = item.getAsFile();
+          if (blob) {
+            // Convert blob to File object
+            const file = new File([blob], `pasted-image-${Date.now()}.png`, {
+              type: blob.type,
+            });
+
+            setUploadedImage(file);
+            setError(null);
+            
+            const reader = new FileReader();
+            reader.onload = () => {
+              setImagePreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+
+            toast({
+              title: "Chart pasted",
+              description: "Image from clipboard is ready for analysis",
+            });
+
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+    };
+
+    document.addEventListener('paste', handlePaste);
+    return () => {
+      document.removeEventListener('paste', handlePaste);
+    };
+  }, [isAnalyzing, analysisResult, toast]);
 
   const handleAnalyze = async () => {
     if (!uploadedImage) {
@@ -200,6 +247,9 @@ export default function Home() {
                         </p>
                         <p className="text-xs text-muted-foreground mt-2">
                           Supported formats: PNG, JPG, JPEG, WEBP
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          You can also paste an image from your clipboard (Ctrl+V / Cmd+V)
                         </p>
                       </div>
                     </>
