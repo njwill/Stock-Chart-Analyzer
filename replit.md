@@ -6,6 +6,10 @@ This is a web-based stock chart analysis tool that leverages AI (Claude/Anthropi
 
 The application is built as a full-stack TypeScript application with a React frontend and Express backend, designed for traders and technical analysts seeking AI-powered insights into stock chart patterns and market structure.
 
+**Domain & Analytics:**
+- Deployed at options4l.com
+- Google Analytics tracking (G-80F55YPB2F) with cookie domain set to options4l.com
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
