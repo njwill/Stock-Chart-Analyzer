@@ -198,6 +198,15 @@ export default function Home() {
             <Button 
               variant="ghost"
               asChild
+              data-testid="link-instructions"
+            >
+              <a href="https://www.youtube.com/watch?v=zkZjF_9DNvM" target="_blank" rel="noopener noreferrer">
+                Instructions
+              </a>
+            </Button>
+            <Button 
+              variant="ghost"
+              asChild
               data-testid="link-main-site"
             >
               <a href="https://www.options4l.com" target="_blank" rel="noopener noreferrer">
