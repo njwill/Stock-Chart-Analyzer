@@ -26,6 +26,8 @@ export default function Home() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStatus, setAnalysisStatus] = useState<string>('');
+  const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState<number>(120); // 2 minutes default
+  const [analysisStartTime, setAnalysisStartTime] = useState<number | null>(null);
   const [analysisResult, setAnalysisResult] = useState<ChartAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
@@ -105,6 +107,36 @@ export default function Home() {
       document.removeEventListener('paste', handlePaste);
     };
   }, [isAnalyzing, analysisResult, toast]);
+
+  // Countdown timer effect for analysis
+  useEffect(() => {
+    if (!isAnalyzing) {
+      setEstimatedTimeRemaining(120); // Reset to 2 minutes
+      setAnalysisStartTime(null);
+      return;
+    }
+
+    // Set start time when analysis begins
+    if (!analysisStartTime) {
+      setAnalysisStartTime(Date.now());
+    }
+
+    const interval = setInterval(() => {
+      setEstimatedTimeRemaining(prev => {
+        if (prev <= 1) return 0;
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isAnalyzing, analysisStartTime]);
+
+  // Format time remaining as mm:ss
+  const formatTimeRemaining = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   // Generate chart from ticker symbol
   const handleGenerateChart = async () => {
@@ -242,7 +274,7 @@ export default function Home() {
       });
 
       // Progress: Processing with Claude
-      setAnalysisStatus('Analyzing chart with Claude Sonnet 4...');
+      setAnalysisStatus('Analyzing chart with Claude Sonnet 4.5...');
       setAnalysisProgress(50);
 
       const data = await response.json();
@@ -658,15 +690,28 @@ export default function Home() {
             <CardContent className="py-12">
               <div className="flex flex-col items-center justify-center gap-6 max-w-md mx-auto">
                 <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin" data-testid="spinner-loading"></div>
-                <div className="w-full space-y-2">
-                  <p className="text-lg font-medium text-center">{analysisStatus}</p>
+                <div className="w-full space-y-4">
+                  <p className="text-lg font-medium text-center" data-testid="text-analysis-status">{analysisStatus}</p>
                   <Progress value={analysisProgress} className="h-2" />
+                  
+                  {/* Estimated Time Remaining */}
+                  <div className="text-center">
+                    <p className="text-2xl font-mono font-bold text-primary" data-testid="text-time-remaining">
+                      {formatTimeRemaining(estimatedTimeRemaining)}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Estimated time remaining
+                    </p>
+                  </div>
+                  
                   <p className="text-sm text-muted-foreground text-center">
-                    {analysisProgress < 50 
-                      ? 'Preparing analysis...'
-                      : analysisProgress < 90
-                      ? 'Claude is examining your chart for patterns, trends, and indicators'
-                      : 'Finalizing results...'}
+                    {analysisProgress < 30 
+                      ? 'Preparing chart for analysis...'
+                      : analysisProgress < 60
+                      ? 'Claude is examining technical indicators...'
+                      : analysisProgress < 85
+                      ? 'Identifying patterns and trends...'
+                      : 'Generating trading scenarios...'}
                   </p>
                 </div>
               </div>
