@@ -6,10 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, BarChart3, AlertTriangle, TrendingUp } from "lucide-react";
+import { Upload, BarChart3, AlertTriangle, TrendingUp, X, ZoomIn } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { AnalysisDisplay } from "@/components/AnalysisDisplay";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { TIMEFRAME_OPTIONS } from "@shared/schema";
 import type { ChartAnalysisResponse } from "@shared/schema";
 
@@ -26,6 +28,7 @@ export default function Home() {
   const [analysisStatus, setAnalysisStatus] = useState<string>('');
   const [analysisResult, setAnalysisResult] = useState<ChartAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
   const { toast } = useToast();
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -437,12 +440,24 @@ export default function Home() {
                       {/* Generated Chart Preview */}
                       {imagePreview && (
                         <div className="border rounded-lg p-4 bg-muted/30">
-                          <img 
-                            src={imagePreview} 
-                            alt="Generated chart" 
-                            className="w-full h-auto max-h-80 object-contain rounded-lg"
-                            data-testid="img-generated-chart"
-                          />
+                          <div 
+                            className="relative group cursor-pointer"
+                            onClick={() => setIsZoomOpen(true)}
+                            data-testid="button-zoom-generated"
+                          >
+                            <img 
+                              src={imagePreview} 
+                              alt="Generated chart" 
+                              className="w-full h-auto max-h-80 object-contain rounded-lg"
+                              data-testid="img-generated-chart"
+                            />
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center">
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white px-3 py-2 rounded-lg flex items-center gap-2">
+                                <ZoomIn className="w-4 h-4" />
+                                <span className="text-sm font-medium">Click to zoom</span>
+                              </div>
+                            </div>
+                          </div>
                           <p className="text-sm text-muted-foreground text-center mt-3">
                             {tickerSymbol} chart with technical indicators
                           </p>
@@ -539,12 +554,24 @@ export default function Home() {
             {imagePreview && (
               <Card>
                 <CardContent className="pt-6">
-                  <img 
-                    src={imagePreview} 
-                    alt="Analyzed chart" 
-                    className="w-full h-auto max-h-48 md:max-h-64 object-contain rounded-lg"
-                    data-testid="img-analyzed-chart"
-                  />
+                  <div 
+                    className="relative group cursor-pointer"
+                    onClick={() => setIsZoomOpen(true)}
+                    data-testid="button-zoom-analyzed"
+                  >
+                    <img 
+                      src={imagePreview} 
+                      alt="Analyzed chart" 
+                      className="w-full h-auto max-h-48 md:max-h-64 object-contain rounded-lg"
+                      data-testid="img-analyzed-chart"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center">
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white px-3 py-2 rounded-lg flex items-center gap-2">
+                        <ZoomIn className="w-4 h-4" />
+                        <span className="text-sm font-medium">Click to zoom</span>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -593,6 +620,32 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      {/* Fullscreen Chart Zoom Modal */}
+      <Dialog open={isZoomOpen} onOpenChange={setIsZoomOpen}>
+        <DialogContent className="max-w-[95vw] max-h-[95vh] w-auto h-auto p-0 bg-black/95 border-none">
+          <VisuallyHidden>
+            <DialogTitle>Chart Zoom View</DialogTitle>
+          </VisuallyHidden>
+          <button
+            onClick={() => setIsZoomOpen(false)}
+            className="absolute top-4 right-4 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+            data-testid="button-close-zoom"
+          >
+            <X className="w-6 h-6 text-white" />
+          </button>
+          {imagePreview && (
+            <div className="flex items-center justify-center p-4">
+              <img
+                src={imagePreview}
+                alt="Chart full view"
+                className="max-w-full max-h-[90vh] object-contain"
+                data-testid="img-zoomed-chart"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
