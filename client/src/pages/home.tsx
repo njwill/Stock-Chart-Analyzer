@@ -6,18 +6,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, BarChart3, AlertTriangle } from "lucide-react";
+import { Upload, BarChart3, AlertTriangle, TrendingUp } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { AnalysisDisplay } from "@/components/AnalysisDisplay";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TIMEFRAME_OPTIONS } from "@shared/schema";
 import type { ChartAnalysisResponse } from "@shared/schema";
 
 export default function Home() {
+  const [chartMode, setChartMode] = useState<'upload' | 'generate'>('upload');
+  const [tickerSymbol, setTickerSymbol] = useState<string>('');
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [timeframe, setTimeframe] = useState<string>("7");
   const [customTimeframe, setCustomTimeframe] = useState<string>("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStatus, setAnalysisStatus] = useState<string>('');
   const [analysisResult, setAnalysisResult] = useState<ChartAnalysisResponse | null>(null);
@@ -99,11 +103,97 @@ export default function Home() {
     };
   }, [isAnalyzing, analysisResult, toast]);
 
+  // Generate chart from ticker symbol
+  const handleGenerateChart = async () => {
+    if (!tickerSymbol.trim()) {
+      toast({
+        title: "No ticker symbol",
+        description: "Please enter a stock ticker symbol",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (timeframe === "custom" && (!customTimeframe || parseInt(customTimeframe) <= 0)) {
+      toast({
+        title: "Invalid timeframe",
+        description: "Please enter a valid custom timeframe",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    setError(null);
+    setAnalysisProgress(0);
+
+    try {
+      setAnalysisStatus('Fetching stock data...');
+      setAnalysisProgress(15);
+
+      const actualTimeframe = timeframe === "custom" ? customTimeframe : timeframe;
+      
+      const response = await fetch('/api/generate-chart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ticker: tickerSymbol.toUpperCase().trim(),
+          timeframe: actualTimeframe,
+        }),
+      });
+
+      setAnalysisStatus('Generating chart with indicators...');
+      setAnalysisProgress(40);
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'Failed to generate chart');
+      }
+
+      // Set the generated chart as the image preview
+      setImagePreview(`data:image/png;base64,${data.chartImage}`);
+      
+      // Create a File object from the base64 image for the analyze function
+      const byteCharacters = atob(data.chartImage);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'image/png' });
+      const file = new File([blob], `${tickerSymbol.toUpperCase()}-chart.png`, { type: 'image/png' });
+      setUploadedImage(file);
+
+      setAnalysisProgress(100);
+      setIsGenerating(false);
+      
+      toast({
+        title: "Chart generated",
+        description: `${tickerSymbol.toUpperCase()} chart is ready for analysis`,
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to generate chart. Please try again.';
+      setError(errorMessage);
+      toast({
+        title: "Chart generation failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      console.error('Chart generation error:', err);
+      setIsGenerating(false);
+      setAnalysisProgress(0);
+      setAnalysisStatus('');
+    }
+  };
+
   const handleAnalyze = async () => {
     if (!uploadedImage) {
       toast({
-        title: "No chart uploaded",
-        description: "Please upload a chart image first",
+        title: "No chart available",
+        description: chartMode === 'upload' 
+          ? "Please upload a chart image first" 
+          : "Please generate a chart first",
         variant: "destructive",
       });
       return;
@@ -125,7 +215,7 @@ export default function Home() {
 
     try {
       // Progress: Preparing upload
-      setAnalysisStatus('Preparing chart upload...');
+      setAnalysisStatus('Preparing chart for analysis...');
       setAnalysisProgress(10);
       
       const formData = new FormData();
@@ -134,9 +224,13 @@ export default function Home() {
       if (timeframe === "custom") {
         formData.append('customTimeframe', customTimeframe);
       }
+      // Include ticker if we generated the chart
+      if (chartMode === 'generate' && tickerSymbol) {
+        formData.append('ticker', tickerSymbol.toUpperCase().trim());
+      }
 
       // Progress: Uploading
-      setAnalysisStatus('Uploading chart...');
+      setAnalysisStatus('Sending chart to AI...');
       setAnalysisProgress(25);
 
       const response = await fetch('/api/analyze-chart', {
@@ -145,7 +239,7 @@ export default function Home() {
       });
 
       // Progress: Processing with Claude
-      setAnalysisStatus('Analyzing chart with Claude Sonnet 4.5...');
+      setAnalysisStatus('Analyzing chart with Claude Sonnet 4...');
       setAnalysisProgress(50);
 
       const data = await response.json();
@@ -233,52 +327,130 @@ export default function Home() {
       <main className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         {!analysisResult ? (
           <div className="space-y-6">
-            {/* Upload Zone */}
+            {/* Chart Source Selection */}
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Upload Chart</CardTitle>
+              <CardHeader className="pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <CardTitle className="text-lg font-semibold">Chart Source</CardTitle>
+                  <Tabs value={chartMode} onValueChange={(v) => {
+                    setChartMode(v as 'upload' | 'generate');
+                    // Clear previous chart when switching modes
+                    setUploadedImage(null);
+                    setImagePreview(null);
+                    setError(null);
+                  }}>
+                    <TabsList className="grid w-full grid-cols-2 sm:w-auto">
+                      <TabsTrigger value="upload" className="gap-2" data-testid="tab-upload">
+                        <Upload className="w-4 h-4" />
+                        Upload Chart
+                      </TabsTrigger>
+                      <TabsTrigger value="generate" className="gap-2" data-testid="tab-generate">
+                        <TrendingUp className="w-4 h-4" />
+                        Generate Chart
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
               </CardHeader>
               <CardContent>
-                <div
-                  {...getRootProps()}
-                  className={`
-                    min-h-64 border-2 border-dashed rounded-lg
-                    flex flex-col items-center justify-center gap-4 p-8
-                    cursor-pointer transition-colors
-                    ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
-                  `}
-                  data-testid="dropzone-upload"
-                >
-                  <input {...getInputProps()} />
-                  {imagePreview ? (
-                    <div className="w-full max-w-2xl">
-                      <img 
-                        src={imagePreview} 
-                        alt="Chart preview" 
-                        className="w-full h-auto max-h-64 object-contain rounded-lg"
-                        data-testid="img-chart-preview"
-                      />
-                      <p className="text-sm text-muted-foreground text-center mt-4">
-                        {uploadedImage?.name}
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <Upload className="w-16 h-16 text-muted-foreground" />
-                      <div className="text-center">
-                        <p className="text-base font-medium">
-                          {isDragActive ? 'Drop chart here' : 'Drop chart image here or click to browse'}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          Supported formats: PNG, JPG, JPEG, WEBP
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          You can also paste an image from your clipboard (Ctrl+V / Cmd+V)
+                {chartMode === 'upload' ? (
+                  /* Upload Zone */
+                  <div
+                    {...getRootProps()}
+                    className={`
+                      min-h-64 border-2 border-dashed rounded-lg
+                      flex flex-col items-center justify-center gap-4 p-8
+                      cursor-pointer transition-colors
+                      ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
+                    `}
+                    data-testid="dropzone-upload"
+                  >
+                    <input {...getInputProps()} />
+                    {imagePreview ? (
+                      <div className="w-full max-w-2xl">
+                        <img 
+                          src={imagePreview} 
+                          alt="Chart preview" 
+                          className="w-full h-auto max-h-64 object-contain rounded-lg"
+                          data-testid="img-chart-preview"
+                        />
+                        <p className="text-sm text-muted-foreground text-center mt-4">
+                          {uploadedImage?.name}
                         </p>
                       </div>
-                    </>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <Upload className="w-16 h-16 text-muted-foreground" />
+                        <div className="text-center">
+                          <p className="text-base font-medium">
+                            {isDragActive ? 'Drop chart here' : 'Drop chart image here or click to browse'}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            Supported formats: PNG, JPG, JPEG, WEBP
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            You can also paste an image from your clipboard (Ctrl+V / Cmd+V)
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  /* Generate Chart Section */
+                  <div className="space-y-6">
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="ticker" className="text-sm font-medium mb-2 block">
+                          Stock Ticker Symbol
+                        </Label>
+                        <div className="flex gap-3 max-w-md">
+                          <Input
+                            id="ticker"
+                            type="text"
+                            placeholder="e.g., AAPL, TSLA, SPY"
+                            value={tickerSymbol}
+                            onChange={(e) => setTickerSymbol(e.target.value.toUpperCase())}
+                            className="flex-1 uppercase"
+                            maxLength={10}
+                            data-testid="input-ticker"
+                          />
+                          <Button
+                            onClick={handleGenerateChart}
+                            disabled={!tickerSymbol.trim() || isGenerating}
+                            data-testid="button-generate-chart"
+                          >
+                            {isGenerating ? (
+                              <>
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                                Generating...
+                              </>
+                            ) : (
+                              'Generate'
+                            )}
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Enter a US stock ticker to generate a technical analysis chart
+                        </p>
+                      </div>
+                      
+                      {/* Generated Chart Preview */}
+                      {imagePreview && (
+                        <div className="border rounded-lg p-4 bg-muted/30">
+                          <img 
+                            src={imagePreview} 
+                            alt="Generated chart" 
+                            className="w-full h-auto max-h-80 object-contain rounded-lg"
+                            data-testid="img-generated-chart"
+                          />
+                          <p className="text-sm text-muted-foreground text-center mt-3">
+                            {tickerSymbol} chart with technical indicators
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
