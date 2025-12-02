@@ -16,8 +16,8 @@ const THEME = {
   text: '#FFFFFF',
   textMuted: '#9CA3AF',
   border: '#374151',
-  ema20: '#F59E0B',
-  ema50: '#3B82F6',
+  ema20: '#FFD700',
+  ema50: '#FF69B4',
   ema200: '#8B5CF6',
   vwap: '#A855F7', // Purple for VWAP
   macdLine: '#00C805',
@@ -441,7 +441,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   function drawEMA(emaData: number[], color: string, label: string, yOffset: number) {
     ctx.beginPath();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     let started = false;
     for (let i = 0; i < stockData.length; i++) {
       if (emaData[i] !== undefined) {
