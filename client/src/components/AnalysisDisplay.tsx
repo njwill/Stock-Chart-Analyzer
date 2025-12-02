@@ -18,35 +18,50 @@ interface ParsedAnalysis {
   disclaimer?: string;
 }
 
+// Match section title to category with priority ordering
+// "scenario" must be checked FIRST to prevent "trend change" from matching "trend"
+function matchSectionKey(title: string): keyof ParsedAnalysis | null {
+  const lowerTitle = title.toLowerCase();
+  
+  // Priority 1: Check for "scenario" first - most specific, prevents false matches
+  if (lowerTitle.includes('scenario')) {
+    return 'scenarios';
+  }
+  
+  // Priority 2: Check other specific patterns in order of specificity
+  const priorityMatches: Array<{ patterns: string[], key: keyof ParsedAnalysis }> = [
+    // Scenarios (backup patterns)
+    { patterns: ['key level', 'scenarios & key levels'], key: 'scenarios' },
+    // Indicators
+    { patterns: ['technical indicator', 'indicator analysis', 'indicator'], key: 'indicators' },
+    // Patterns
+    { patterns: ['chart pattern', 'pattern'], key: 'patterns' },
+    // Context
+    { patterns: ['identify context', 'chart context', 'context'], key: 'context' },
+    // Bias
+    { patterns: ['bullish vs bearish', 'bias summary', 'bias'], key: 'bias' },
+    // Trend/Divergence - checked LAST since it can match too broadly
+    { patterns: ['trend & market structure', 'trend and market structure', 'market structure', 'divergences', 'divergence', 'trend'], key: 'trend' },
+    // Disclaimer
+    { patterns: ['disclaimer'], key: 'disclaimer' },
+  ];
+  
+  for (const { patterns, key } of priorityMatches) {
+    for (const pattern of patterns) {
+      if (lowerTitle.includes(pattern)) {
+        return key;
+      }
+    }
+  }
+  
+  return null;
+}
+
 function parseAnalysis(text: string): ParsedAnalysis {
   const sections: ParsedAnalysis = {};
   const lines = text.split('\n');
   let currentSection: string | null = null;
   let currentContent: string[] = [];
-  
-  const sectionMap: { [key: string]: keyof ParsedAnalysis } = {
-    'context': 'context',
-    'identify context': 'context',
-    'chart context': 'context',
-    'trend': 'trend',
-    'divergence': 'trend',
-    'divergences': 'trend',
-    'market structure': 'trend',
-    'trend & market structure': 'trend',
-    'trend and market structure': 'trend',
-    'pattern': 'patterns',
-    'chart pattern': 'patterns',
-    'indicator': 'indicators',
-    'technical indicator': 'indicators',
-    'indicator analysis': 'indicators',
-    'bias': 'bias',
-    'bullish vs bearish': 'bias',
-    'bias summary': 'bias',
-    'scenario': 'scenarios',
-    'key level': 'scenarios',
-    'scenarios & key levels': 'scenarios',
-    'disclaimer': 'disclaimer',
-  };
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -60,9 +75,7 @@ function parseAnalysis(text: string): ParsedAnalysis {
     if (headingMatch) {
       // Save previous section
       if (currentSection && currentContent.length > 0) {
-        const sectionKey = Object.entries(sectionMap).find(([key]) => 
-          currentSection!.toLowerCase().includes(key)
-        )?.[1];
+        const sectionKey = matchSectionKey(currentSection);
         
         console.log('[DEBUG Parser] Section:', currentSection, '-> Mapped to:', sectionKey);
         
@@ -93,9 +106,7 @@ function parseAnalysis(text: string): ParsedAnalysis {
 
   // Save final section
   if (currentSection && currentContent.length > 0) {
-    const sectionKey = Object.entries(sectionMap).find(([key]) => 
-      currentSection!.toLowerCase().includes(key)
-    )?.[1];
+    const sectionKey = matchSectionKey(currentSection);
     
     if (sectionKey) {
       if (sectionKey === 'patterns' || sectionKey === 'indicators' || sectionKey === 'scenarios') {
