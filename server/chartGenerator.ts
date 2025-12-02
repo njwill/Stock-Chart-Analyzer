@@ -19,6 +19,7 @@ const THEME = {
   ema20: '#F59E0B',
   ema50: '#3B82F6',
   ema200: '#8B5CF6',
+  vwap: '#A855F7', // Purple for VWAP
   macdLine: '#00C805',
   signalLine: '#EF4444',
   rsiLine: '#00C805',
@@ -80,8 +81,10 @@ function calculateMACD(closes: number[]): { macd: number[]; signal: number[]; hi
   const fullSignal: number[] = [];
   signalIdx = 0;
   for (let i = 0; i < macdLine.length; i++) {
-    if (macdLine[i] !== undefined && signalLine[signalIdx] !== undefined) {
-      fullSignal[i] = signalLine[signalIdx];
+    if (macdLine[i] !== undefined) {
+      if (signalLine[signalIdx] !== undefined) {
+        fullSignal[i] = signalLine[signalIdx];
+      }
       signalIdx++;
     }
   }
@@ -138,6 +141,54 @@ function calculateBollingerBands(closes: number[], period: number = 20, stdDev: 
   }
   
   return { upper, middle, lower };
+}
+
+function calculateVWAP(data: StockData[]): number[] {
+  const vwap: number[] = [];
+  let cumulativeTPV = 0; // Cumulative typical price * volume
+  let cumulativeVolume = 0;
+  
+  for (let i = 0; i < data.length; i++) {
+    const typicalPrice = (data[i].high + data[i].low + data[i].close) / 3;
+    cumulativeTPV += typicalPrice * data[i].volume;
+    cumulativeVolume += data[i].volume;
+    
+    if (cumulativeVolume > 0) {
+      vwap[i] = cumulativeTPV / cumulativeVolume;
+    }
+  }
+  
+  return vwap;
+}
+
+function calculateATR(data: StockData[], period: number = 14): number[] {
+  const atr: number[] = [];
+  const trueRanges: number[] = [];
+  
+  for (let i = 0; i < data.length; i++) {
+    if (i === 0) {
+      trueRanges[i] = data[i].high - data[i].low;
+    } else {
+      const tr1 = data[i].high - data[i].low;
+      const tr2 = Math.abs(data[i].high - data[i - 1].close);
+      const tr3 = Math.abs(data[i].low - data[i - 1].close);
+      trueRanges[i] = Math.max(tr1, tr2, tr3);
+    }
+  }
+  
+  // First ATR is simple average of first 'period' true ranges
+  let sum = 0;
+  for (let i = 0; i < period && i < trueRanges.length; i++) {
+    sum += trueRanges[i];
+  }
+  atr[period - 1] = sum / period;
+  
+  // Subsequent ATRs use smoothing formula
+  for (let i = period; i < data.length; i++) {
+    atr[i] = (atr[i - 1] * (period - 1) + trueRanges[i]) / period;
+  }
+  
+  return atr;
 }
 
 function formatDate(date: Date, interval: string): string {
@@ -221,6 +272,8 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   const fullMacdData = calculateMACD(fullCloses);
   const fullRsi = calculateRSI(fullCloses, 14);
   const fullBollinger = calculateBollingerBands(fullCloses, 20, 2);
+  const fullVwap = calculateVWAP(fullData);
+  const fullAtr = calculateATR(fullData, 14);
 
   // Now slice to get only the DISPLAY portion (last dataPoints entries)
   // The indicators are already "warmed up" by this point
@@ -237,6 +290,8 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     middle: fullBollinger.middle.slice(displayStart),
     lower: fullBollinger.lower.slice(displayStart),
   };
+  const vwap = fullVwap.slice(displayStart);
+  const atr = fullAtr.slice(displayStart);
   
   const labels = stockData.map(d => formatDate(d.date, interval));
 
@@ -405,6 +460,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
 
   drawEMA(ema20, THEME.ema20, 'EMA20', 0);
   drawEMA(ema50, THEME.ema50, 'EMA50', 15);
+  drawEMA(vwap, THEME.vwap, 'VWAP', 30);
 
   ctx.fillStyle = THEME.textMuted;
   ctx.font = 'bold 16px sans-serif';
@@ -537,20 +593,92 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   ctx.font = '14px sans-serif';
   ctx.textAlign = 'left';
   
+  // Get latest values for each indicator
+  const lastIdx = stockData.length - 1;
+  const lastClose = stockData[lastIdx].close;
+  const lastEma20 = ema20.filter(v => v !== undefined).pop() || 0;
+  const lastEma50 = ema50.filter(v => v !== undefined).pop() || 0;
+  const lastVwap = vwap.filter(v => v !== undefined).pop() || 0;
+  const lastAtr = atr.filter(v => v !== undefined).pop() || 0;
+  const lastRsi = rsi.filter(v => v !== undefined).pop() || 0;
+  const lastMacd = macd.filter(v => v !== undefined).pop() || 0;
+  const lastSignal = signal.filter(v => v !== undefined).pop() || 0;
+  const lastVolume = stockData[lastIdx].volume;
+  const lastBBUpper = bollinger.upper.filter(v => v !== undefined).pop() || 0;
+  const lastBBLower = bollinger.lower.filter(v => v !== undefined).pop() || 0;
+  
+  // Format volume for display
+  const formatVolume = (vol: number): string => {
+    if (vol >= 1e9) return (vol / 1e9).toFixed(2) + 'B';
+    if (vol >= 1e6) return (vol / 1e6).toFixed(2) + 'M';
+    if (vol >= 1e3) return (vol / 1e3).toFixed(1) + 'K';
+    return vol.toString();
+  };
+  
+  // Draw legend with current values on main chart
   const legendItems = [
-    { color: THEME.ema20, label: 'EMA 20' },
-    { color: THEME.ema50, label: 'EMA 50' },
-    { color: THEME.bollingerLine, label: 'BB (20,2)' },
+    { color: THEME.ema20, label: 'EMA 20', value: '$' + lastEma20.toFixed(2) },
+    { color: THEME.ema50, label: 'EMA 50', value: '$' + lastEma50.toFixed(2) },
+    { color: THEME.vwap, label: 'VWAP', value: '$' + lastVwap.toFixed(2) },
+    { color: THEME.bollingerLine, label: 'BB', value: '$' + lastBBLower.toFixed(2) + '-$' + lastBBUpper.toFixed(2) },
   ];
   
   let legendX = chartLeft + 15;
+  ctx.font = '13px sans-serif';
   legendItems.forEach(item => {
     ctx.fillStyle = item.color;
-    ctx.fillRect(legendX, legendY - 10, 16, 4);
+    ctx.fillRect(legendX, legendY - 10, 14, 3);
     ctx.fillStyle = THEME.textMuted;
-    ctx.fillText(item.label, legendX + 22, legendY);
-    legendX += 100;
+    ctx.fillText(item.label, legendX + 18, legendY);
+    ctx.fillStyle = item.color;
+    ctx.fillText(item.value, legendX + 18, legendY + 14);
+    legendX += 125;
   });
+  
+  // Add ATR value to legend (right side of main chart)
+  ctx.textAlign = 'right';
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = THEME.textMuted;
+  ctx.fillText('ATR (14)', chartRight - 10, mainChartTop + 60);
+  ctx.fillStyle = THEME.text;
+  ctx.fillText('$' + lastAtr.toFixed(2), chartRight - 10, mainChartTop + 76);
+  
+  // Add current price on the right side of main chart
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillStyle = THEME.text;
+  ctx.fillText('$' + lastClose.toFixed(2), chartRight - 10, mainChartTop + 25);
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = THEME.textMuted;
+  ctx.fillText('Current', chartRight - 10, mainChartTop + 42);
+  
+  // Add Volume value label
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillStyle = THEME.textMuted;
+  ctx.fillText('Volume', chartLeft + 10, volumeTop + 20);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = THEME.green;
+  ctx.fillText(formatVolume(lastVolume), chartLeft + 70, volumeTop + 20);
+  
+  // Add RSI value label
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillStyle = THEME.textMuted;
+  ctx.fillText('RSI (14)', chartLeft + 10, rsiTop + 20);
+  const rsiColor = lastRsi > 70 ? THEME.red : lastRsi < 30 ? THEME.green : THEME.text;
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = rsiColor;
+  ctx.fillText(lastRsi.toFixed(1), chartLeft + 75, rsiTop + 20);
+  
+  // Add MACD value labels
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillStyle = THEME.textMuted;
+  ctx.fillText('MACD', chartLeft + 10, macdTop + 20);
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = THEME.macdLine;
+  ctx.fillText('Line: ' + lastMacd.toFixed(3), chartLeft + 60, macdTop + 20);
+  ctx.fillStyle = THEME.signalLine;
+  ctx.fillText('Signal: ' + lastSignal.toFixed(3), chartLeft + 155, macdTop + 20);
 
   const labelStep = Math.ceil(stockData.length / 12);
   ctx.fillStyle = THEME.textMuted;
@@ -568,7 +696,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   ctx.fillStyle = THEME.textMuted;
   ctx.font = '14px sans-serif';
   ctx.textAlign = 'left';
-  const indicators = `Indicators: EMA(20), EMA(50), Bollinger Bands(20,2), RSI(14), MACD(12,26,9), Volume`;
+  const indicators = `Indicators: EMA(20,50), VWAP, BB(20,2), RSI(14), MACD(12,26,9), ATR(14), Volume`;
   ctx.fillText(indicators, 25, CHART_HEIGHT - 25);
 
   ctx.textAlign = 'right';
