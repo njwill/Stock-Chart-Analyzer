@@ -165,6 +165,13 @@ function stripMarkdown(text: string): string {
     .replace(/_(.*?)_/g, '$1');       // Remove _italic_
 }
 
+// Check if text is a placeholder/empty value that should be hidden
+function isPlaceholderText(text: string): boolean {
+  const trimmed = text.trim();
+  const placeholders = ['--', '—', '---', 'N/A', 'n/a', 'NA', 'None', 'none', 'TBD', ''];
+  return placeholders.includes(trimmed);
+}
+
 function SectionContent({ content }: { content: string[] }) {
   return (
     <div className="space-y-3">
@@ -174,6 +181,10 @@ function SectionContent({ content }: { content: string[] }) {
         
         if (isBullet) {
           const text = line.replace(/^[-•]\s*/, '');
+          // Skip empty/placeholder bullets
+          if (isPlaceholderText(text)) {
+            return null;
+          }
           return (
             <div key={index} className="flex gap-3">
               <span className="text-muted-foreground mt-1.5">•</span>
@@ -186,6 +197,10 @@ function SectionContent({ content }: { content: string[] }) {
         
         if (isNumbered) {
           const text = line.replace(/^\d+\.\s*/, '');
+          // Skip empty/placeholder numbered items
+          if (isPlaceholderText(text)) {
+            return null;
+          }
           return (
             <div key={index} className="flex gap-3">
               <span className="text-muted-foreground font-medium">
@@ -196,6 +211,11 @@ function SectionContent({ content }: { content: string[] }) {
               </p>
             </div>
           );
+        }
+        
+        // Skip standalone placeholder lines
+        if (isPlaceholderText(line)) {
+          return null;
         }
         
         return (
