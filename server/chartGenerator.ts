@@ -5,7 +5,7 @@ import type { ChartConfiguration } from 'chart.js';
 const yahooFinance = new YahooFinance();
 
 const CHART_WIDTH = 1200;
-const CHART_HEIGHT = 900;
+const CHART_HEIGHT = 1300;
 
 const THEME = {
   background: '#000000',
@@ -142,27 +142,28 @@ function calculateBollingerBands(closes: number[], period: number = 20, stdDev: 
 
 function formatDate(date: Date, interval: string): string {
   if (interval === '15m' || interval === '1h') {
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + 
+           date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function getDateRangeForTimeframe(timeframeDays: number): { period: string; interval: string } {
+function getDataConfig(timeframeDays: number): { period: string; interval: string; dataPoints: number } {
   if (timeframeDays <= 7) {
-    return { period: '1mo', interval: '1h' };
+    return { period: '1mo', interval: '1h', dataPoints: timeframeDays * 7 };
   } else if (timeframeDays <= 14) {
-    return { period: '2mo', interval: '1h' };
+    return { period: '2mo', interval: '1h', dataPoints: timeframeDays * 7 };
   } else if (timeframeDays <= 45) {
-    return { period: '6mo', interval: '1d' };
+    return { period: '6mo', interval: '1d', dataPoints: timeframeDays };
   } else {
-    return { period: '1y', interval: '1d' };
+    return { period: '1y', interval: '1d', dataPoints: timeframeDays };
   }
 }
 
 export async function generateStockChart(ticker: string, timeframeDays: number): Promise<string> {
-  const { period, interval } = getDateRangeForTimeframe(timeframeDays);
+  const { period, interval, dataPoints } = getDataConfig(timeframeDays);
   
-  console.log(`[ChartGen] Fetching ${ticker} data: period=${period}, interval=${interval}`);
+  console.log(`[ChartGen] Fetching ${ticker} data: period=${period}, interval=${interval}, target=${dataPoints} points`);
   
   const queryOptions: any = {
     period1: new Date(Date.now() - (timeframeDays <= 45 ? 180 : 365) * 24 * 60 * 60 * 1000),
@@ -176,7 +177,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     throw new Error(`No data found for ticker ${ticker}`);
   }
 
-  const stockData: StockData[] = result.quotes
+  let stockData: StockData[] = result.quotes
     .filter((q: any) => q.close !== null && q.open !== null && q.high !== null && q.low !== null)
     .map((q: any) => ({
       date: new Date(q.date),
@@ -187,11 +188,16 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
       volume: q.volume || 0,
     }));
 
+  const targetPoints = Math.min(dataPoints + 30, stockData.length);
+  if (stockData.length > targetPoints) {
+    stockData = stockData.slice(-targetPoints);
+  }
+
   if (stockData.length < 30) {
     throw new Error(`Insufficient data for ${ticker}. Need at least 30 data points.`);
   }
 
-  console.log(`[ChartGen] Got ${stockData.length} data points for ${ticker}`);
+  console.log(`[ChartGen] Using ${stockData.length} data points for ${ticker} (requested ${timeframeDays} days)`);
 
   const closes = stockData.map(d => d.close);
   const labels = stockData.map(d => formatDate(d.date, interval));
@@ -202,313 +208,333 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   const rsi = calculateRSI(closes, 14);
   const bollinger = calculateBollingerBands(closes, 20, 2);
 
-  const chartJSNodeCanvas = new ChartJSNodeCanvas({ 
-    width: CHART_WIDTH, 
-    height: CHART_HEIGHT,
-    backgroundColour: THEME.background,
-  });
-
-  const priceMin = Math.min(...stockData.map(d => d.low)) * 0.98;
-  const priceMax = Math.max(...stockData.map(d => d.high)) * 1.02;
-  const volumeMax = Math.max(...stockData.map(d => d.volume)) * 1.5;
-
-  const candleColors = stockData.map(d => d.close >= d.open ? THEME.green : THEME.red);
-
-  const configuration: ChartConfiguration = {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: 'Price',
-          data: closes,
-          borderColor: THEME.text,
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: false,
-          yAxisID: 'y',
-          order: 1,
-        },
-        {
-          label: 'EMA 20',
-          data: ema20,
-          borderColor: THEME.ema20,
-          borderWidth: 1.5,
-          pointRadius: 0,
-          fill: false,
-          yAxisID: 'y',
-          order: 2,
-        },
-        {
-          label: 'EMA 50',
-          data: ema50,
-          borderColor: THEME.ema50,
-          borderWidth: 1.5,
-          pointRadius: 0,
-          fill: false,
-          yAxisID: 'y',
-          order: 3,
-        },
-        {
-          label: 'BB Upper',
-          data: bollinger.upper,
-          borderColor: THEME.bollingerLine,
-          borderWidth: 1,
-          pointRadius: 0,
-          fill: false,
-          yAxisID: 'y',
-          order: 4,
-        },
-        {
-          label: 'BB Lower',
-          data: bollinger.lower,
-          borderColor: THEME.bollingerLine,
-          borderWidth: 1,
-          pointRadius: 0,
-          fill: '-1',
-          backgroundColor: THEME.bollingerBand,
-          yAxisID: 'y',
-          order: 5,
-        },
-        {
-          label: 'Volume',
-          data: stockData.map(d => d.volume),
-          type: 'bar',
-          backgroundColor: candleColors.map(c => c + '80'),
-          yAxisID: 'volume',
-          order: 10,
-        },
-      ],
-    },
-    options: {
-      responsive: false,
-      maintainAspectRatio: false,
-      layout: {
-        padding: {
-          top: 20,
-          right: 20,
-          bottom: 20,
-          left: 20,
-        },
-      },
-      plugins: {
-        title: {
-          display: true,
-          text: `${ticker.toUpperCase()} Technical Analysis`,
-          color: THEME.text,
-          font: {
-            size: 24,
-            weight: 'bold',
-          },
-          padding: { bottom: 20 },
-        },
-        legend: {
-          display: true,
-          position: 'top',
-          labels: {
-            color: THEME.textMuted,
-            usePointStyle: true,
-            padding: 15,
-          },
-        },
-        tooltip: {
-          enabled: false,
-        },
-      },
-      scales: {
-        x: {
-          type: 'category',
-          grid: {
-            color: THEME.border + '40',
-          },
-          ticks: {
-            color: THEME.textMuted,
-            maxRotation: 45,
-            autoSkip: true,
-            maxTicksLimit: 12,
-          },
-        },
-        y: {
-          type: 'linear',
-          position: 'right',
-          min: priceMin,
-          max: priceMax,
-          grid: {
-            color: THEME.border + '40',
-          },
-          ticks: {
-            color: THEME.textMuted,
-            callback: function(value: any) { return '$' + Number(value).toFixed(2); },
-          },
-        },
-        volume: {
-          type: 'linear',
-          position: 'left',
-          min: 0,
-          max: volumeMax,
-          grid: {
-            display: false,
-          },
-          ticks: {
-            color: THEME.textMuted,
-            callback: function(value: any) {
-              const num = Number(value);
-              if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
-              if (num >= 1000) return (num / 1000).toFixed(0) + 'K';
-              return num.toString();
-            },
-          },
-        },
-      },
-    },
-  };
-
-  const mainChartBuffer = await chartJSNodeCanvas.renderToBuffer(configuration);
-
-  const rsiCanvas = new ChartJSNodeCanvas({ 
-    width: CHART_WIDTH, 
-    height: 200,
-    backgroundColour: THEME.background,
-  });
-
-  const rsiConfig: ChartConfiguration = {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: 'RSI (14)',
-          data: rsi,
-          borderColor: THEME.rsiLine,
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: false,
-        },
-      ],
-    },
-    options: {
-      responsive: false,
-      maintainAspectRatio: false,
-      plugins: {
-        title: {
-          display: true,
-          text: 'RSI (14)',
-          color: THEME.text,
-          font: { size: 14, weight: 'bold' },
-          align: 'start',
-        },
-        legend: { display: false },
-      },
-      scales: {
-        x: {
-          type: 'category',
-          display: false,
-        },
-        y: {
-          min: 0,
-          max: 100,
-          grid: { color: THEME.border + '40' },
-          ticks: { color: THEME.textMuted },
-        },
-      },
-    },
-  };
-
-  const rsiBuffer = await rsiCanvas.renderToBuffer(rsiConfig);
-
-  const macdCanvas = new ChartJSNodeCanvas({ 
-    width: CHART_WIDTH, 
-    height: 200,
-    backgroundColour: THEME.background,
-  });
-
-  const validHistogram = histogram.filter(v => v !== undefined);
-  const macdMin = validHistogram.length > 0 ? Math.min(...validHistogram) * 1.2 : -1;
-  const macdMax = validHistogram.length > 0 ? Math.max(...validHistogram) * 1.2 : 1;
-
-  const macdConfig: ChartConfiguration = {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: 'MACD Histogram',
-          data: histogram,
-          backgroundColor: histogram.map(v => v !== undefined ? (v >= 0 ? THEME.green + '80' : THEME.red + '80') : 'transparent'),
-          borderWidth: 0,
-        },
-        {
-          label: 'MACD Line',
-          data: macd,
-          type: 'line',
-          borderColor: THEME.macdLine,
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: false,
-        },
-        {
-          label: 'Signal Line',
-          data: signal,
-          type: 'line',
-          borderColor: THEME.signalLine,
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: false,
-        },
-      ],
-    },
-    options: {
-      responsive: false,
-      maintainAspectRatio: false,
-      plugins: {
-        title: {
-          display: true,
-          text: 'MACD (12, 26, 9)',
-          color: THEME.text,
-          font: { size: 14, weight: 'bold' },
-          align: 'start',
-        },
-        legend: { display: false },
-      },
-      scales: {
-        x: {
-          type: 'category',
-          display: false,
-        },
-        y: {
-          min: macdMin,
-          max: macdMax,
-          grid: { color: THEME.border + '40' },
-          ticks: { color: THEME.textMuted },
-        },
-      },
-    },
-  };
-
-  const macdBuffer = await macdCanvas.renderToBuffer(macdConfig);
-
   const { createCanvas, loadImage } = await import('canvas');
-  
-  const finalCanvas = createCanvas(CHART_WIDTH, CHART_HEIGHT + 400);
+
+  const finalCanvas = createCanvas(CHART_WIDTH, CHART_HEIGHT);
   const ctx = finalCanvas.getContext('2d');
   
   ctx.fillStyle = THEME.background;
-  ctx.fillRect(0, 0, CHART_WIDTH, CHART_HEIGHT + 400);
+  ctx.fillRect(0, 0, CHART_WIDTH, CHART_HEIGHT);
 
-  const mainImg = await loadImage(mainChartBuffer);
-  ctx.drawImage(mainImg, 0, 0);
+  ctx.fillStyle = THEME.text;
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${ticker.toUpperCase()} Technical Analysis`, CHART_WIDTH / 2, 35);
 
-  const rsiImg = await loadImage(rsiBuffer);
-  ctx.drawImage(rsiImg, 0, CHART_HEIGHT);
+  const priceMin = Math.min(...stockData.map(d => d.low)) * 0.98;
+  const priceMax = Math.max(...stockData.map(d => d.high)) * 1.02;
+  const volumeMax = Math.max(...stockData.map(d => d.volume));
 
-  const macdImg = await loadImage(macdBuffer);
-  ctx.drawImage(macdImg, 0, CHART_HEIGHT + 200);
+  const mainChartTop = 60;
+  const mainChartHeight = 450;
+  const mainChartBottom = mainChartTop + mainChartHeight;
+  const chartLeft = 80;
+  const chartRight = CHART_WIDTH - 80;
+  const chartWidth = chartRight - chartLeft;
+
+  const volumeTop = mainChartBottom + 20;
+  const volumeHeight = 120;
+  const volumeBottom = volumeTop + volumeHeight;
+
+  const rsiTop = volumeBottom + 30;
+  const rsiHeight = 150;
+  const rsiBottom = rsiTop + rsiHeight;
+
+  const macdTop = rsiBottom + 30;
+  const macdHeight = 150;
+  const macdBottom = macdTop + macdHeight;
+
+  ctx.strokeStyle = THEME.border + '60';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = mainChartTop + (mainChartHeight / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(chartLeft, y);
+    ctx.lineTo(chartRight, y);
+    ctx.stroke();
+    
+    const price = priceMax - ((priceMax - priceMin) / 4) * i;
+    ctx.fillStyle = THEME.textMuted;
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + price.toFixed(2), chartLeft - 10, y + 4);
+  }
+
+  const candleWidth = Math.max(2, (chartWidth / stockData.length) * 0.7);
+  const candleGap = chartWidth / stockData.length;
+
+  if (bollinger.upper.some(v => v !== undefined)) {
+    ctx.beginPath();
+    ctx.strokeStyle = THEME.bollingerLine;
+    ctx.lineWidth = 1;
+    let started = false;
+    for (let i = 0; i < stockData.length; i++) {
+      if (bollinger.upper[i] !== undefined) {
+        const x = chartLeft + i * candleGap + candleGap / 2;
+        const y = mainChartTop + ((priceMax - bollinger.upper[i]) / (priceMax - priceMin)) * mainChartHeight;
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    started = false;
+    for (let i = 0; i < stockData.length; i++) {
+      if (bollinger.lower[i] !== undefined) {
+        const x = chartLeft + i * candleGap + candleGap / 2;
+        const y = mainChartTop + ((priceMax - bollinger.lower[i]) / (priceMax - priceMin)) * mainChartHeight;
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = THEME.bollingerBand;
+    ctx.beginPath();
+    let firstValidIdx = -1;
+    for (let i = 0; i < stockData.length; i++) {
+      if (bollinger.upper[i] !== undefined) {
+        const x = chartLeft + i * candleGap + candleGap / 2;
+        const y = mainChartTop + ((priceMax - bollinger.upper[i]) / (priceMax - priceMin)) * mainChartHeight;
+        if (firstValidIdx === -1) {
+          ctx.moveTo(x, y);
+          firstValidIdx = i;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+    }
+    for (let i = stockData.length - 1; i >= 0; i--) {
+      if (bollinger.lower[i] !== undefined) {
+        const x = chartLeft + i * candleGap + candleGap / 2;
+        const y = mainChartTop + ((priceMax - bollinger.lower[i]) / (priceMax - priceMin)) * mainChartHeight;
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  for (let i = 0; i < stockData.length; i++) {
+    const d = stockData[i];
+    const x = chartLeft + i * candleGap + candleGap / 2;
+    const isGreen = d.close >= d.open;
+    const color = isGreen ? THEME.green : THEME.red;
+    
+    const highY = mainChartTop + ((priceMax - d.high) / (priceMax - priceMin)) * mainChartHeight;
+    const lowY = mainChartTop + ((priceMax - d.low) / (priceMax - priceMin)) * mainChartHeight;
+    const openY = mainChartTop + ((priceMax - d.open) / (priceMax - priceMin)) * mainChartHeight;
+    const closeY = mainChartTop + ((priceMax - d.close) / (priceMax - priceMin)) * mainChartHeight;
+    
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, highY);
+    ctx.lineTo(x, lowY);
+    ctx.stroke();
+    
+    ctx.fillStyle = color;
+    const bodyTop = Math.min(openY, closeY);
+    const bodyHeight = Math.max(Math.abs(closeY - openY), 1);
+    ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+  }
+
+  function drawEMA(emaData: number[], color: string, label: string, yOffset: number) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    let started = false;
+    for (let i = 0; i < stockData.length; i++) {
+      if (emaData[i] !== undefined) {
+        const x = chartLeft + i * candleGap + candleGap / 2;
+        const y = mainChartTop + ((priceMax - emaData[i]) / (priceMax - priceMin)) * mainChartHeight;
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  drawEMA(ema20, THEME.ema20, 'EMA20', 0);
+  drawEMA(ema50, THEME.ema50, 'EMA50', 15);
 
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = '12px sans-serif';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Volume', chartLeft, volumeTop - 5);
+
+  for (let i = 0; i < stockData.length; i++) {
+    const d = stockData[i];
+    const x = chartLeft + i * candleGap + candleGap / 2;
+    const isGreen = d.close >= d.open;
+    const color = isGreen ? THEME.green + '80' : THEME.red + '80';
+    
+    const barHeight = (d.volume / volumeMax) * volumeHeight;
+    ctx.fillStyle = color;
+    ctx.fillRect(x - candleWidth / 2, volumeBottom - barHeight, candleWidth, barHeight);
+  }
+
+  ctx.fillStyle = THEME.textMuted;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('RSI (14)', chartLeft, rsiTop - 5);
+
+  ctx.strokeStyle = THEME.border + '60';
+  ctx.lineWidth = 1;
+  [30, 50, 70].forEach(level => {
+    const y = rsiTop + ((100 - level) / 100) * rsiHeight;
+    ctx.beginPath();
+    ctx.setLineDash([3, 3]);
+    ctx.moveTo(chartLeft, y);
+    ctx.lineTo(chartRight, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.fillStyle = THEME.textMuted;
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(level.toString(), chartLeft - 5, y + 3);
+  });
+
+  ctx.beginPath();
+  ctx.strokeStyle = THEME.rsiLine;
+  ctx.lineWidth = 2;
+  let started = false;
+  for (let i = 0; i < stockData.length; i++) {
+    if (rsi[i] !== undefined) {
+      const x = chartLeft + i * candleGap + candleGap / 2;
+      const y = rsiTop + ((100 - rsi[i]) / 100) * rsiHeight;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = THEME.textMuted;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('MACD (12, 26, 9)', chartLeft, macdTop - 5);
+
+  const validHistogram = histogram.filter(v => v !== undefined);
+  const validMacdLine = macd.filter(v => v !== undefined);
+  const validSignal = signal.filter(v => v !== undefined);
+  const allMacdValues = [...validHistogram, ...validMacdLine, ...validSignal];
+  const macdMin = allMacdValues.length > 0 ? Math.min(...allMacdValues) * 1.1 : -1;
+  const macdMax = allMacdValues.length > 0 ? Math.max(...allMacdValues) * 1.1 : 1;
+  const macdRange = macdMax - macdMin;
+  const macdZeroY = macdTop + ((macdMax - 0) / macdRange) * macdHeight;
+
+  ctx.strokeStyle = THEME.border + '60';
+  ctx.beginPath();
+  ctx.moveTo(chartLeft, macdZeroY);
+  ctx.lineTo(chartRight, macdZeroY);
+  ctx.stroke();
+
+  for (let i = 0; i < stockData.length; i++) {
+    if (histogram[i] !== undefined) {
+      const x = chartLeft + i * candleGap + candleGap / 2;
+      const barHeight = (histogram[i] / macdRange) * macdHeight;
+      const color = histogram[i] >= 0 ? THEME.green + '80' : THEME.red + '80';
+      ctx.fillStyle = color;
+      
+      if (histogram[i] >= 0) {
+        ctx.fillRect(x - candleWidth / 2, macdZeroY - barHeight, candleWidth, barHeight);
+      } else {
+        ctx.fillRect(x - candleWidth / 2, macdZeroY, candleWidth, -barHeight);
+      }
+    }
+  }
+
+  ctx.beginPath();
+  ctx.strokeStyle = THEME.macdLine;
+  ctx.lineWidth = 1.5;
+  started = false;
+  for (let i = 0; i < stockData.length; i++) {
+    if (macd[i] !== undefined) {
+      const x = chartLeft + i * candleGap + candleGap / 2;
+      const y = macdTop + ((macdMax - macd[i]) / macdRange) * macdHeight;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+  }
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.strokeStyle = THEME.signalLine;
+  ctx.lineWidth = 1.5;
+  started = false;
+  for (let i = 0; i < stockData.length; i++) {
+    if (signal[i] !== undefined) {
+      const x = chartLeft + i * candleGap + candleGap / 2;
+      const y = macdTop + ((macdMax - signal[i]) / macdRange) * macdHeight;
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+  }
+  ctx.stroke();
+
+  const legendY = mainChartTop + 15;
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'left';
+  
+  const legendItems = [
+    { color: THEME.ema20, label: 'EMA 20' },
+    { color: THEME.ema50, label: 'EMA 50' },
+    { color: THEME.bollingerLine, label: 'BB (20,2)' },
+  ];
+  
+  let legendX = chartLeft + 10;
+  legendItems.forEach(item => {
+    ctx.fillStyle = item.color;
+    ctx.fillRect(legendX, legendY - 8, 12, 3);
+    ctx.fillStyle = THEME.textMuted;
+    ctx.fillText(item.label, legendX + 16, legendY);
+    legendX += 80;
+  });
+
+  const labelStep = Math.ceil(stockData.length / 10);
+  ctx.fillStyle = THEME.textMuted;
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < stockData.length; i += labelStep) {
+    const x = chartLeft + i * candleGap + candleGap / 2;
+    ctx.save();
+    ctx.translate(x, macdBottom + 15);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillText(labels[i], 0, 0);
+    ctx.restore();
+  }
+
+  ctx.fillStyle = THEME.textMuted;
+  ctx.font = '11px sans-serif';
   ctx.textAlign = 'left';
   const indicators = `Indicators: EMA(20), EMA(50), Bollinger Bands(20,2), RSI(14), MACD(12,26,9), Volume`;
-  ctx.fillText(indicators, 20, CHART_HEIGHT + 390);
+  ctx.fillText(indicators, 20, CHART_HEIGHT - 20);
 
   ctx.textAlign = 'right';
   const dateStr = new Date().toLocaleDateString('en-US', { 
@@ -518,7 +544,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     hour: '2-digit',
     minute: '2-digit',
   });
-  ctx.fillText(`Generated: ${dateStr}`, CHART_WIDTH - 20, CHART_HEIGHT + 390);
+  ctx.fillText(`Generated: ${dateStr}`, CHART_WIDTH - 20, CHART_HEIGHT - 20);
 
   const buffer = finalCanvas.toBuffer('image/png');
   const base64 = buffer.toString('base64');

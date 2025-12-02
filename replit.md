@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a web-based stock chart analysis tool that leverages AI (Claude/Anthropic) to provide professional technical analysis of uploaded stock charts. Users upload chart images, select analysis timeframes, and receive detailed technical analysis including trend identification, chart patterns, indicator analysis, and trading scenarios.
+This is a web-based stock chart analysis tool that leverages AI (Claude/Anthropic) to provide professional technical analysis of stock charts. Users can either **upload chart images** OR **generate charts internally** by entering a ticker symbol. Analysis includes trend identification, chart patterns, indicator analysis, and trading scenarios with probability-weighted projections.
 
 The application is built as a full-stack TypeScript application with a React frontend and Express backend, designed for traders and technical analysts seeking AI-powered insights into stock chart patterns and market structure.
 
@@ -46,7 +46,9 @@ Preferred communication style: Simple, everyday language.
     - Fixed to match prompt's numbered section order
     - Technical Indicators always displays first (section 1)
   - Maintained all data-testid attributes for testing
-- File upload via react-dropzone with image preview and clipboard paste support
+- **Tab-based UI (Dec 2025):** Toggle between "Upload Chart" and "Generate Chart" modes
+  - Upload Chart: File upload via react-dropzone with image preview and clipboard paste support
+  - Generate Chart: Ticker symbol input for server-side chart generation
 - Form controls for timeframe selection (7, 14, 30, 45, 90 days, or custom)
 - Progress indicators for analysis status with multi-stage tracking
 - Toast notifications for user feedback
@@ -66,10 +68,37 @@ Preferred communication style: Simple, everyday language.
 
 **API Design:**
 - RESTful endpoint: `POST /api/analyze-chart`
-- Accepts multipart form data with chart image and timeframe parameters
-- File size limit: 10MB
-- Image validation (only image MIME types accepted)
-- Memory storage (no disk persistence) for uploaded files
+  - Accepts multipart form data with chart image and timeframe parameters
+  - File size limit: 10MB
+  - Image validation (only image MIME types accepted)
+  - Memory storage (no disk persistence) for uploaded files
+- RESTful endpoint: `POST /api/generate-chart` (Dec 2025)
+  - Accepts JSON body: `{ticker: string, timeframe: string}`
+  - Returns base64-encoded PNG chart image
+  - Server-side chart generation using Yahoo Finance + Chart.js
+
+**Chart Generation (Dec 2025):**
+- `server/chartGenerator.ts`: Generates technical analysis charts server-side
+- **Data Source:** Yahoo Finance API (yahoo-finance2 package)
+  - No API key required (free tier)
+  - Fetches OHLCV data based on timeframe
+- **Timeframe Mapping:**
+  - 7 days → hourly candles (1h interval)
+  - 14 days → hourly candles (1h interval)
+  - 30-45 days → daily candles (1d interval)
+  - 90 days → daily candles (1d interval)
+- **Technical Indicators Included:**
+  - EMA 20 (orange)
+  - EMA 50 (blue)
+  - Bollinger Bands (20, 2) with shaded fill
+  - RSI (14) - separate panel below main chart
+  - MACD (12, 26, 9) with histogram - separate panel below RSI
+  - Volume bars (color-coded green/red)
+- **Chart Styling:** Robinhood-inspired dark theme
+  - Pure black (#000000) background
+  - Classic green (#00C805) accents
+  - ~186KB PNG output at 1200x1300 resolution
+  - Generation time: ~1 second
 
 **AI Integration:**
 - Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
@@ -143,13 +172,18 @@ Preferred communication style: Simple, everyday language.
    - Uses vision capabilities for image analysis
    - Current model: claude-sonnet-4-20250514
 
-2. **Neon Database (PostgreSQL)**
+2. **Yahoo Finance (yahoo-finance2)**
+   - Stock market data for chart generation
+   - No API key required (public API)
+   - Supports multiple data intervals (hourly, daily)
+
+3. **Neon Database (PostgreSQL)**
    - Serverless PostgreSQL via `@neondatabase/serverless`
    - Configured but minimally utilized in current implementation
    - Connection string via `DATABASE_URL` environment variable
    - Ready for future feature expansion (user accounts, analysis history, etc.)
 
-3. **Google Fonts**
+4. **Google Fonts**
    - Inter font family (weights: 400, 500, 600, 700)
    - JetBrains Mono (weights: 400, 500, 600, 700)
    - Loaded via CDN in HTML head
