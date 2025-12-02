@@ -148,25 +148,28 @@ function formatDate(date: Date, interval: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function getDataConfig(timeframeDays: number): { period: string; interval: string; dataPoints: number } {
+function getDataConfig(timeframeDays: number): { period: string; interval: string; dataPoints: number; warmupPoints: number } {
+  // warmupPoints: extra data needed for indicator calculations (EMA50 needs 50, MACD needs ~35, etc.)
+  const warmupPoints = 60;
+  
   if (timeframeDays <= 7) {
-    return { period: '1mo', interval: '1h', dataPoints: timeframeDays * 7 };
+    return { period: '3mo', interval: '1h', dataPoints: timeframeDays * 7, warmupPoints };
   } else if (timeframeDays <= 14) {
-    return { period: '2mo', interval: '1h', dataPoints: timeframeDays * 7 };
+    return { period: '3mo', interval: '1h', dataPoints: timeframeDays * 7, warmupPoints };
   } else if (timeframeDays <= 45) {
-    return { period: '6mo', interval: '1d', dataPoints: timeframeDays };
+    return { period: '1y', interval: '1d', dataPoints: timeframeDays, warmupPoints };
   } else {
-    return { period: '1y', interval: '1d', dataPoints: timeframeDays };
+    return { period: '2y', interval: '1d', dataPoints: timeframeDays, warmupPoints };
   }
 }
 
 export async function generateStockChart(ticker: string, timeframeDays: number): Promise<string> {
-  const { period, interval, dataPoints } = getDataConfig(timeframeDays);
+  const { period, interval, dataPoints, warmupPoints } = getDataConfig(timeframeDays);
   
-  console.log(`[ChartGen] Fetching ${ticker} data: period=${period}, interval=${interval}, target=${dataPoints} points`);
+  console.log(`[ChartGen] Fetching ${ticker} data: period=${period}, interval=${interval}, target=${dataPoints} display points + ${warmupPoints} warmup`);
   
   const queryOptions: any = {
-    period1: new Date(Date.now() - (timeframeDays <= 45 ? 180 : 365) * 24 * 60 * 60 * 1000),
+    period1: new Date(Date.now() - (timeframeDays <= 45 ? 365 : 730) * 24 * 60 * 60 * 1000),
     period2: new Date(),
     interval: interval,
   };
@@ -177,7 +180,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     throw new Error(`No data found for ticker ${ticker}`);
   }
 
-  let stockData: StockData[] = result.quotes
+  let fullData: StockData[] = result.quotes
     .filter((q: any) => q.close !== null && q.open !== null && q.high !== null && q.low !== null)
     .map((q: any) => ({
       date: new Date(q.date),
@@ -188,25 +191,45 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
       volume: q.volume || 0,
     }));
 
-  const targetPoints = Math.min(dataPoints + 30, stockData.length);
-  if (stockData.length > targetPoints) {
-    stockData = stockData.slice(-targetPoints);
+  // We need dataPoints for display + warmupPoints for indicator calculation
+  const totalNeeded = dataPoints + warmupPoints;
+  if (fullData.length > totalNeeded) {
+    fullData = fullData.slice(-totalNeeded);
   }
 
-  if (stockData.length < 30) {
-    throw new Error(`Insufficient data for ${ticker}. Need at least 30 data points.`);
+  if (fullData.length < warmupPoints + 10) {
+    throw new Error(`Insufficient data for ${ticker}. Need at least ${warmupPoints + 10} data points.`);
   }
 
-  console.log(`[ChartGen] Using ${stockData.length} data points for ${ticker} (requested ${timeframeDays} days)`);
+  console.log(`[ChartGen] Fetched ${fullData.length} total points for ${ticker}`);
 
-  const closes = stockData.map(d => d.close);
+  // Calculate ALL indicators on the FULL dataset first (before slicing)
+  const fullCloses = fullData.map(d => d.close);
+  const fullEma20 = calculateEMA(fullCloses, 20);
+  const fullEma50 = calculateEMA(fullCloses, 50);
+  const fullMacdData = calculateMACD(fullCloses);
+  const fullRsi = calculateRSI(fullCloses, 14);
+  const fullBollinger = calculateBollingerBands(fullCloses, 20, 2);
+
+  // Now slice to get only the DISPLAY portion (last dataPoints entries)
+  // The indicators are already "warmed up" by this point
+  const displayStart = Math.max(0, fullData.length - dataPoints);
+  const stockData = fullData.slice(displayStart);
+  const ema20 = fullEma20.slice(displayStart);
+  const ema50 = fullEma50.slice(displayStart);
+  const macd = fullMacdData.macd.slice(displayStart);
+  const signal = fullMacdData.signal.slice(displayStart);
+  const histogram = fullMacdData.histogram.slice(displayStart);
+  const rsi = fullRsi.slice(displayStart);
+  const bollinger = {
+    upper: fullBollinger.upper.slice(displayStart),
+    middle: fullBollinger.middle.slice(displayStart),
+    lower: fullBollinger.lower.slice(displayStart),
+  };
+  
   const labels = stockData.map(d => formatDate(d.date, interval));
 
-  const ema20 = calculateEMA(closes, 20);
-  const ema50 = calculateEMA(closes, 50);
-  const { macd, signal, histogram } = calculateMACD(closes);
-  const rsi = calculateRSI(closes, 14);
-  const bollinger = calculateBollingerBands(closes, 20, 2);
+  console.log(`[ChartGen] Displaying ${stockData.length} data points for ${ticker} (indicators pre-calculated on ${fullData.length} points)`);
 
   const { createCanvas, loadImage } = await import('canvas');
 
@@ -260,8 +283,9 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     ctx.fillText('$' + price.toFixed(2), chartLeft - 12, y + 5);
   }
 
-  const candleWidth = Math.max(2, (chartWidth / stockData.length) * 0.7);
   const candleGap = chartWidth / stockData.length;
+  const candleWidth = Math.max(3, candleGap * 0.7);
+  const volumeBarWidth = Math.max(3, candleGap * 0.85); // Wider bars for volume to reduce gaps
 
   if (bollinger.upper.some(v => v !== undefined)) {
     ctx.beginPath();
@@ -384,7 +408,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     
     const barHeight = (d.volume / volumeMax) * volumeHeight;
     ctx.fillStyle = color;
-    ctx.fillRect(x - candleWidth / 2, volumeBottom - barHeight, candleWidth, barHeight);
+    ctx.fillRect(x - volumeBarWidth / 2, volumeBottom - barHeight, volumeBarWidth, barHeight);
   }
 
   ctx.fillStyle = THEME.textMuted;
@@ -455,9 +479,9 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
       ctx.fillStyle = color;
       
       if (histogram[i] >= 0) {
-        ctx.fillRect(x - candleWidth / 2, macdZeroY - barHeight, candleWidth, barHeight);
+        ctx.fillRect(x - volumeBarWidth / 2, macdZeroY - barHeight, volumeBarWidth, barHeight);
       } else {
-        ctx.fillRect(x - candleWidth / 2, macdZeroY, candleWidth, -barHeight);
+        ctx.fillRect(x - volumeBarWidth / 2, macdZeroY, volumeBarWidth, -barHeight);
       }
     }
   }
