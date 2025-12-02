@@ -16,7 +16,7 @@ import { TIMEFRAME_OPTIONS } from "@shared/schema";
 import type { ChartAnalysisResponse } from "@shared/schema";
 
 export default function Home() {
-  const [chartMode, setChartMode] = useState<'upload' | 'generate'>('upload');
+  const [chartMode, setChartMode] = useState<'upload' | 'generate'>('generate');
   const [tickerSymbol, setTickerSymbol] = useState<string>('');
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -343,13 +343,13 @@ export default function Home() {
                     setError(null);
                   }}>
                     <TabsList className="grid w-full grid-cols-2 sm:w-auto">
-                      <TabsTrigger value="upload" className="gap-2" data-testid="tab-upload">
-                        <Upload className="w-4 h-4" />
-                        Upload Chart
-                      </TabsTrigger>
                       <TabsTrigger value="generate" className="gap-2" data-testid="tab-generate">
                         <TrendingUp className="w-4 h-4" />
                         Generate Chart
+                      </TabsTrigger>
+                      <TabsTrigger value="upload" className="gap-2" data-testid="tab-upload">
+                        <Upload className="w-4 h-4" />
+                        Upload Chart
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>
