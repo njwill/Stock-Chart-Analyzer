@@ -82,11 +82,15 @@ Preferred communication style: Simple, everyday language.
 - **Data Source:** Yahoo Finance API (yahoo-finance2 package)
   - No API key required (free tier)
   - Fetches OHLCV data based on timeframe
-- **Timeframe Mapping:**
-  - 7 days → hourly candles (1h interval)
-  - 14 days → hourly candles (1h interval)
-  - 30-45 days → daily candles (1d interval)
-  - 90 days → daily candles (1d interval)
+- **Historical Data Strategy (Dec 2025):**
+  - Charts show 2-3x more history than the projection period for better context
+  - This gives Claude enough trend/pattern data to make meaningful predictions
+- **Timeframe Mapping (projection → historical data shown):**
+  - 7-day projection → 30 days of daily candles
+  - 14-day projection → 45 days of daily candles
+  - 30-day projection → 90 days of daily candles
+  - 45-day projection → 120 days of daily candles
+  - 90-day projection → 180 days of daily candles
 - **Technical Indicators Included:**
   - EMA 20 (orange)
   - EMA 50 (blue)
