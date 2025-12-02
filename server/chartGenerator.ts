@@ -4,8 +4,8 @@ import type { ChartConfiguration } from 'chart.js';
 
 const yahooFinance = new YahooFinance();
 
-const CHART_WIDTH = 1200;
-const CHART_HEIGHT = 1300;
+const CHART_WIDTH = 1600;
+const CHART_HEIGHT = 1800;
 
 const THEME = {
   background: '#000000',
@@ -217,31 +217,31 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   ctx.fillRect(0, 0, CHART_WIDTH, CHART_HEIGHT);
 
   ctx.fillStyle = THEME.text;
-  ctx.font = 'bold 24px sans-serif';
+  ctx.font = 'bold 32px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${ticker.toUpperCase()} Technical Analysis`, CHART_WIDTH / 2, 35);
+  ctx.fillText(`${ticker.toUpperCase()} Technical Analysis`, CHART_WIDTH / 2, 45);
 
   const priceMin = Math.min(...stockData.map(d => d.low)) * 0.98;
   const priceMax = Math.max(...stockData.map(d => d.high)) * 1.02;
   const volumeMax = Math.max(...stockData.map(d => d.volume));
 
-  const mainChartTop = 60;
-  const mainChartHeight = 450;
+  const mainChartTop = 80;
+  const mainChartHeight = 650;
   const mainChartBottom = mainChartTop + mainChartHeight;
-  const chartLeft = 80;
-  const chartRight = CHART_WIDTH - 80;
+  const chartLeft = 100;
+  const chartRight = CHART_WIDTH - 100;
   const chartWidth = chartRight - chartLeft;
 
-  const volumeTop = mainChartBottom + 20;
-  const volumeHeight = 120;
+  const volumeTop = mainChartBottom + 30;
+  const volumeHeight = 180;
   const volumeBottom = volumeTop + volumeHeight;
 
-  const rsiTop = volumeBottom + 30;
-  const rsiHeight = 150;
+  const rsiTop = volumeBottom + 40;
+  const rsiHeight = 200;
   const rsiBottom = rsiTop + rsiHeight;
 
-  const macdTop = rsiBottom + 30;
-  const macdHeight = 150;
+  const macdTop = rsiBottom + 40;
+  const macdHeight = 200;
   const macdBottom = macdTop + macdHeight;
 
   ctx.strokeStyle = THEME.border + '60';
@@ -255,9 +255,9 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     
     const price = priceMax - ((priceMax - priceMin) / 4) * i;
     ctx.fillStyle = THEME.textMuted;
-    ctx.font = '12px sans-serif';
+    ctx.font = '16px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('$' + price.toFixed(2), chartLeft - 10, y + 4);
+    ctx.fillText('$' + price.toFixed(2), chartLeft - 12, y + 5);
   }
 
   const candleWidth = Math.max(2, (chartWidth / stockData.length) * 0.7);
@@ -351,7 +351,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   function drawEMA(emaData: number[], color: string, label: string, yOffset: number) {
     ctx.beginPath();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     let started = false;
     for (let i = 0; i < stockData.length; i++) {
       if (emaData[i] !== undefined) {
@@ -372,9 +372,9 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   drawEMA(ema50, THEME.ema50, 'EMA50', 15);
 
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = 'bold 12px sans-serif';
+  ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Volume', chartLeft, volumeTop - 5);
+  ctx.fillText('Volume', chartLeft, volumeTop - 8);
 
   for (let i = 0; i < stockData.length; i++) {
     const d = stockData[i];
@@ -388,30 +388,30 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   }
 
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = 'bold 12px sans-serif';
+  ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('RSI (14)', chartLeft, rsiTop - 5);
+  ctx.fillText('RSI (14)', chartLeft, rsiTop - 8);
 
   ctx.strokeStyle = THEME.border + '60';
   ctx.lineWidth = 1;
   [30, 50, 70].forEach(level => {
     const y = rsiTop + ((100 - level) / 100) * rsiHeight;
     ctx.beginPath();
-    ctx.setLineDash([3, 3]);
+    ctx.setLineDash([4, 4]);
     ctx.moveTo(chartLeft, y);
     ctx.lineTo(chartRight, y);
     ctx.stroke();
     ctx.setLineDash([]);
     
     ctx.fillStyle = THEME.textMuted;
-    ctx.font = '10px sans-serif';
+    ctx.font = '14px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(level.toString(), chartLeft - 5, y + 3);
+    ctx.fillText(level.toString(), chartLeft - 8, y + 4);
   });
 
   ctx.beginPath();
   ctx.strokeStyle = THEME.rsiLine;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   let started = false;
   for (let i = 0; i < stockData.length; i++) {
     if (rsi[i] !== undefined) {
@@ -428,9 +428,9 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   ctx.stroke();
 
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = 'bold 12px sans-serif';
+  ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('MACD (12, 26, 9)', chartLeft, macdTop - 5);
+  ctx.fillText('MACD (12, 26, 9)', chartLeft, macdTop - 8);
 
   const validHistogram = histogram.filter(v => v !== undefined);
   const validMacdLine = macd.filter(v => v !== undefined);
@@ -464,7 +464,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
 
   ctx.beginPath();
   ctx.strokeStyle = THEME.macdLine;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   started = false;
   for (let i = 0; i < stockData.length; i++) {
     if (macd[i] !== undefined) {
@@ -482,7 +482,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
 
   ctx.beginPath();
   ctx.strokeStyle = THEME.signalLine;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   started = false;
   for (let i = 0; i < stockData.length; i++) {
     if (signal[i] !== undefined) {
@@ -498,8 +498,8 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   }
   ctx.stroke();
 
-  const legendY = mainChartTop + 15;
-  ctx.font = '11px sans-serif';
+  const legendY = mainChartTop + 20;
+  ctx.font = '14px sans-serif';
   ctx.textAlign = 'left';
   
   const legendItems = [
@@ -508,33 +508,33 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     { color: THEME.bollingerLine, label: 'BB (20,2)' },
   ];
   
-  let legendX = chartLeft + 10;
+  let legendX = chartLeft + 15;
   legendItems.forEach(item => {
     ctx.fillStyle = item.color;
-    ctx.fillRect(legendX, legendY - 8, 12, 3);
+    ctx.fillRect(legendX, legendY - 10, 16, 4);
     ctx.fillStyle = THEME.textMuted;
-    ctx.fillText(item.label, legendX + 16, legendY);
-    legendX += 80;
+    ctx.fillText(item.label, legendX + 22, legendY);
+    legendX += 100;
   });
 
-  const labelStep = Math.ceil(stockData.length / 10);
+  const labelStep = Math.ceil(stockData.length / 12);
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = '10px sans-serif';
+  ctx.font = '13px sans-serif';
   ctx.textAlign = 'center';
   for (let i = 0; i < stockData.length; i += labelStep) {
     const x = chartLeft + i * candleGap + candleGap / 2;
     ctx.save();
-    ctx.translate(x, macdBottom + 15);
+    ctx.translate(x, macdBottom + 20);
     ctx.rotate(-Math.PI / 4);
     ctx.fillText(labels[i], 0, 0);
     ctx.restore();
   }
 
   ctx.fillStyle = THEME.textMuted;
-  ctx.font = '11px sans-serif';
+  ctx.font = '14px sans-serif';
   ctx.textAlign = 'left';
   const indicators = `Indicators: EMA(20), EMA(50), Bollinger Bands(20,2), RSI(14), MACD(12,26,9), Volume`;
-  ctx.fillText(indicators, 20, CHART_HEIGHT - 20);
+  ctx.fillText(indicators, 25, CHART_HEIGHT - 25);
 
   ctx.textAlign = 'right';
   const dateStr = new Date().toLocaleDateString('en-US', { 
@@ -544,7 +544,7 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
     hour: '2-digit',
     minute: '2-digit',
   });
-  ctx.fillText(`Generated: ${dateStr}`, CHART_WIDTH - 20, CHART_HEIGHT - 20);
+  ctx.fillText(`Generated: ${dateStr}`, CHART_WIDTH - 25, CHART_HEIGHT - 25);
 
   const buffer = finalCanvas.toBuffer('image/png');
   const base64 = buffer.toString('base64');
