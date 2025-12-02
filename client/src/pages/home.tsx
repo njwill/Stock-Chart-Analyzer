@@ -402,6 +402,52 @@ export default function Home() {
                   /* Generate Chart Section */
                   <div className="space-y-6">
                     <div className="space-y-4">
+                      {/* Timeframe Selection - First */}
+                      <div>
+                        <Label htmlFor="generate-timeframe" className="text-sm font-medium mb-2 block">
+                          Select Projection Period
+                        </Label>
+                        <Select value={timeframe} onValueChange={setTimeframe}>
+                          <SelectTrigger 
+                            id="generate-timeframe" 
+                            className="w-full max-w-xs"
+                            data-testid="select-generate-timeframe"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TIMEFRAME_OPTIONS.map((option) => (
+                              <SelectItem 
+                                key={option.value} 
+                                value={option.value}
+                                data-testid={`option-generate-timeframe-${option.value}`}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {timeframe === "custom" && (
+                        <div>
+                          <Label htmlFor="generate-custom-days" className="text-sm font-medium mb-2 block">
+                            Custom Days
+                          </Label>
+                          <Input
+                            id="generate-custom-days"
+                            type="number"
+                            min="1"
+                            placeholder="Enter number of days"
+                            value={customTimeframe}
+                            onChange={(e) => setCustomTimeframe(e.target.value)}
+                            className="w-full max-w-xs"
+                            data-testid="input-generate-custom-timeframe"
+                          />
+                        </div>
+                      )}
+
+                      {/* Ticker Symbol - Second */}
                       <div>
                         <Label htmlFor="ticker" className="text-sm font-medium mb-2 block">
                           Stock Ticker Symbol
