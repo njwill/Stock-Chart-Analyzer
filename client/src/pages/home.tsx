@@ -507,6 +507,23 @@ export default function Home() {
                           <p className="text-sm text-muted-foreground text-center mt-3">
                             {tickerSymbol} chart with technical indicators
                           </p>
+                          
+                          {/* Analyze Button for Generate mode */}
+                          <Button
+                            onClick={handleAnalyze}
+                            disabled={!uploadedImage || isAnalyzing}
+                            className="w-full h-12 text-base font-semibold mt-4"
+                            data-testid="button-analyze-generated"
+                          >
+                            {isAnalyzing ? (
+                              <>
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                                Analyzing...
+                              </>
+                            ) : (
+                              'Analyze Chart'
+                            )}
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -515,73 +532,75 @@ export default function Home() {
               </CardContent>
             </Card>
 
-            {/* Timeframe Selector */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Analysis Timeframe</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="timeframe" className="text-sm font-medium mb-2 block">
-                    Select Projection Period
-                  </Label>
-                  <Select value={timeframe} onValueChange={setTimeframe}>
-                    <SelectTrigger 
-                      id="timeframe" 
-                      className="w-full max-w-xs"
-                      data-testid="select-timeframe"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TIMEFRAME_OPTIONS.map((option) => (
-                        <SelectItem 
-                          key={option.value} 
-                          value={option.value}
-                          data-testid={`option-timeframe-${option.value}`}
-                        >
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {timeframe === "custom" && (
+            {/* Timeframe Selector - Only shown for Upload mode */}
+            {chartMode === 'upload' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold">Analysis Timeframe</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <div>
-                    <Label htmlFor="custom-days" className="text-sm font-medium mb-2 block">
-                      Custom Days
+                    <Label htmlFor="timeframe" className="text-sm font-medium mb-2 block">
+                      Select Projection Period
                     </Label>
-                    <Input
-                      id="custom-days"
-                      type="number"
-                      min="1"
-                      placeholder="Enter number of days"
-                      value={customTimeframe}
-                      onChange={(e) => setCustomTimeframe(e.target.value)}
-                      className="w-full max-w-xs"
-                      data-testid="input-custom-timeframe"
-                    />
+                    <Select value={timeframe} onValueChange={setTimeframe}>
+                      <SelectTrigger 
+                        id="timeframe" 
+                        className="w-full max-w-xs"
+                        data-testid="select-timeframe"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TIMEFRAME_OPTIONS.map((option) => (
+                          <SelectItem 
+                            key={option.value} 
+                            value={option.value}
+                            data-testid={`option-timeframe-${option.value}`}
+                          >
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                )}
 
-                <Button
-                  onClick={handleAnalyze}
-                  disabled={!uploadedImage || isAnalyzing}
-                  className="w-full max-w-xs h-12 text-base font-semibold mt-6"
-                  data-testid="button-analyze"
-                >
-                  {isAnalyzing ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    'Analyze Chart'
+                  {timeframe === "custom" && (
+                    <div>
+                      <Label htmlFor="custom-days" className="text-sm font-medium mb-2 block">
+                        Custom Days
+                      </Label>
+                      <Input
+                        id="custom-days"
+                        type="number"
+                        min="1"
+                        placeholder="Enter number of days"
+                        value={customTimeframe}
+                        onChange={(e) => setCustomTimeframe(e.target.value)}
+                        className="w-full max-w-xs"
+                        data-testid="input-custom-timeframe"
+                      />
+                    </div>
                   )}
-                </Button>
-              </CardContent>
-            </Card>
+
+                  <Button
+                    onClick={handleAnalyze}
+                    disabled={!uploadedImage || isAnalyzing}
+                    className="w-full max-w-xs h-12 text-base font-semibold mt-6"
+                    data-testid="button-analyze"
+                  >
+                    {isAnalyzing ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      'Analyze Chart'
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             {error && (
               <Card className="border-destructive">
