@@ -18,8 +18,9 @@ When copying code from this code snippet, ensure you also include this informati
 const DEFAULT_MODEL_STR = "claude-sonnet-4-5-20250929";
 // </important_do_not_delete>
 
+// Use Replit's managed API key (billed to Replit credits) with fallback to personal key
 const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
+  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY,
 });
 
 interface ChartAnalysisParams {
