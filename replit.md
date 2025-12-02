@@ -112,7 +112,7 @@ Preferred communication style: Simple, everyday language.
   - Generation time: ~1 second
 
 **AI Integration:**
-- Uses Claude Sonnet 4 (claude-sonnet-4-20250514) as default model
+- Uses Claude Sonnet 4.5 (claude-sonnet-4-5-20250929) as default model - upgraded Dec 2025
 - **Prompt Loading (Nov 2025):** Inlined as constant in `server/anthropic.ts` for production compatibility
   - Previously loaded from `server/prompts/chart-analysis-prompt.txt` file
   - Now stored as `ANALYSIS_PROMPT` constant to work in published deployments
