@@ -94,10 +94,17 @@ Preferred communication style: Simple, everyday language.
 - **Technical Indicators Included:**
   - EMA 20 (orange)
   - EMA 50 (blue)
+  - VWAP - Volume Weighted Average Price (purple) - added Dec 2025
   - Bollinger Bands (20, 2) with shaded fill
   - RSI (14) - separate panel below main chart
-  - MACD (12, 26, 9) with histogram - separate panel below RSI
+  - MACD (12, 26, 9) with histogram - separate panel below RSI (signal line fix Dec 2025)
+  - ATR (14) - Average True Range volatility indicator - added Dec 2025
   - Volume bars (color-coded green/red)
+- **Legend with Current Values (Dec 2025):**
+  - Top-left: EMA 20, EMA 50, VWAP, Bollinger Bands range with live values
+  - Top-right: Current price, ATR value
+  - RSI panel: RSI value (color-coded: red >70, green <30)
+  - MACD panel: Line and Signal values
 - **Chart Styling:** Robinhood-inspired dark theme
   - Pure black (#000000) background
   - Classic green (#00C805) accents
