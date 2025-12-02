@@ -152,14 +152,23 @@ function getDataConfig(timeframeDays: number): { period: string; interval: strin
   // warmupPoints: extra data needed for indicator calculations (EMA50 needs 50, MACD needs ~35, etc.)
   const warmupPoints = 60;
   
+  // Show 2-3x historical data for better context when projecting future price action
+  // This gives Claude enough trend/pattern data to make meaningful predictions
   if (timeframeDays <= 7) {
-    return { period: '3mo', interval: '1h', dataPoints: timeframeDays * 7, warmupPoints };
+    // 7-day projection → show 30 days of daily candles
+    return { period: '6mo', interval: '1d', dataPoints: 30, warmupPoints };
   } else if (timeframeDays <= 14) {
-    return { period: '3mo', interval: '1h', dataPoints: timeframeDays * 7, warmupPoints };
+    // 14-day projection → show 45 days of daily candles
+    return { period: '6mo', interval: '1d', dataPoints: 45, warmupPoints };
+  } else if (timeframeDays <= 30) {
+    // 30-day projection → show 90 days of daily candles
+    return { period: '1y', interval: '1d', dataPoints: 90, warmupPoints };
   } else if (timeframeDays <= 45) {
-    return { period: '1y', interval: '1d', dataPoints: timeframeDays, warmupPoints };
+    // 45-day projection → show 120 days of daily candles
+    return { period: '1y', interval: '1d', dataPoints: 120, warmupPoints };
   } else {
-    return { period: '2y', interval: '1d', dataPoints: timeframeDays, warmupPoints };
+    // 90-day projection → show 180 days of daily candles
+    return { period: '2y', interval: '1d', dataPoints: 180, warmupPoints };
   }
 }
 
@@ -168,8 +177,10 @@ export async function generateStockChart(ticker: string, timeframeDays: number):
   
   console.log(`[ChartGen] Fetching ${ticker} data: period=${period}, interval=${interval}, target=${dataPoints} display points + ${warmupPoints} warmup`);
   
+  // Fetch enough historical data for the display period + warmup
+  // Use the period from config which already accounts for needed history
   const queryOptions: any = {
-    period1: new Date(Date.now() - (timeframeDays <= 45 ? 365 : 730) * 24 * 60 * 60 * 1000),
+    period1: new Date(Date.now() - (period === '6mo' ? 180 : period === '1y' ? 365 : 730) * 24 * 60 * 60 * 1000),
     period2: new Date(),
     interval: interval,
   };
